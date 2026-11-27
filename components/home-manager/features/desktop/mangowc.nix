@@ -210,6 +210,13 @@ in {
     # a tiny built-in cursor. This puts the theme on XCURSOR_PATH and sets
     # XCURSOR_THEME/SIZE. HM's gtk/x11/~/.icons writers stay off: nwg-look and
     # DMS own those files, and HM would refuse to overwrite them.
+    #
+    # pointerCursor still always writes ~/.local/share/icons/default/index.theme
+    # (no toggle for it). nwg-look also writes that file (Inherits=breeze_cursors),
+    # which made HM activation fail with "would be clobbered". HM's version
+    # (Inherits=Breeze_Light) is the correct one, so force it.
+    xdg.dataFile."icons/default/index.theme".force = true;
+
     home.pointerCursor = {
       enable = true;
       package = pkgs.kdePackages.breeze;
