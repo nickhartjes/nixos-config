@@ -17,10 +17,25 @@
   nix.settings.experimental-features = ["nix-command" "flakes"];
   nixpkgs.config.allowUnfree = true;
 
+  # DNS: systemd-resolved owns /etc/resolv.conf instead of WSL, so Tailscale
+  # can add MagicDNS as a split route (*.barking-morpho.ts.net only) while every
+  # other lookup keeps going to WSL's DNS proxy. Without resolved, accept-dns
+  # would make tailscaled rewrite resolv.conf (a symlink into /mnt/wsl, shared
+  # with other distros) and, as the tailnet pushes no global resolvers, break
+  # all non-tailnet lookups (see hosts/velomo-alpha/configuration.nix).
+  # The wsl.conf change applies after `wsl --shutdown`.
+  wsl.wslConf.network.generateResolvConf = false;
+  services.resolved.enable = true;
+  # 10.255.255.254: WSL's DNS tunneling proxy (follows Windows DNS and VPNs).
+  networking.nameservers = ["10.255.255.254"];
+  services.resolved.settings.Resolve.FallbackDNS = ["1.1.1.1" "9.9.9.9"];
+
   services.tailscale = {
     enable = true;
     # Use OpenSSH and the repository's SSH-agent sudo authentication.
-    extraSetFlags = ["--ssh=false"];
+    # --accept-dns=true: overrides an earlier manual --accept-dns=false that
+    # tailscaled persisted in its prefs.
+    extraSetFlags = ["--ssh=false" "--accept-dns=true"];
   };
   services.openssh = {
     enable = true;
