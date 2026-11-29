@@ -1,5 +1,12 @@
 # Development tools configuration for user nh
-{osConfig, ...}: {
+{
+  config,
+  osConfig,
+  pkgs,
+  ...
+}: let
+  androidSdk = "${config.home.homeDirectory}/.local/share/mise/installs/android-sdk/23.0";
+in {
   components.development = {
     mise = {
       enable = true;
@@ -52,4 +59,19 @@
 
   # oh-my-pi coding agent (flake input `oh-my-pi`), installs the `omp` CLI.
   programs.omp.enable = false;
+
+  # Local Android emulator support (including T3 Code Device panel video stream)
+  home.packages = [pkgs.ffmpeg];
+
+  home.sessionVariables = {
+    ANDROID_HOME = androidSdk;
+    ANDROID_SDK_ROOT = androidSdk;
+    SERVE_EMU_FFMPEG = "${pkgs.ffmpeg}/bin/ffmpeg";
+  };
+
+  home.file = {
+    "Android/Sdk".source = config.lib.file.mkOutOfStoreSymlink androidSdk;
+    ".local/share/mise/installs/android-sdk/23.0/cmdline-tools/latest".source =
+      config.lib.file.mkOutOfStoreSymlink "${androidSdk}/cmdline-tools/23.0";
+  };
 }
