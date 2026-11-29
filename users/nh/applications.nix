@@ -19,7 +19,7 @@
       opencode.enable = true;
       codex.enable = true;
       antigravity.enable = true;
-      lmstudio.enable = false;
+      lmstudio.enable = true;
       orca.enable = true;
       t3code.enable = true;
       thinkrail.enable = false;
