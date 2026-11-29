@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }: {
   options.components.application.ai.ollama = {
@@ -9,8 +8,8 @@
   };
 
   config = lib.mkIf config.components.application.ai.ollama.enable {
-    home.packages = with pkgs; [
-      ollama
-    ];
+    # The HM service runs `ollama serve` as a systemd user unit and also puts
+    # the ollama CLI on PATH, so no separate home.packages entry is needed.
+    services.ollama.enable = true;
   };
 }
