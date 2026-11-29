@@ -58,18 +58,20 @@
   # has no upstream ("dns: resolver: forward: no upstream resolvers set,
   # returning SERVFAIL") and every non-tailnet lookup fails. That silently
   # stopped all scraper crawls from 2026-09-09 (name resolution errors).
-  # Static public resolvers keep the crawler working even if tailnet DNS
-  # config changes. Side effect: *.ts.net names do not resolve on this host.
+  # So systemd-resolved owns /etc/resolv.conf: with it, tailscaled only adds
+  # a split route for the tailnet domain on tailscale0, and every other lookup
+  # goes to the static public resolvers below, even when Tailscale is down.
+  services.resolved.enable = true;
   networking.nameservers = ["1.1.1.1" "9.9.9.9"];
 
   # ---- Tailscale ----
   services.tailscale = {
     enable = true;
-    # Do not let tailscaled rewrite /etc/resolv.conf (see networking.nameservers).
+    # --accept-dns=true: MagicDNS as a split route via resolved (see above).
     # --ssh=false: Tailscale SSH bypasses sshd (PermitRootLogin, keys, sudo).
     # RunSSH is persisted in tailscaled's prefs, so it has to be cleared with
     # `tailscale set` on every start, not just left out of `tailscale up`.
-    extraSetFlags = ["--accept-dns=false" "--ssh=false"];
+    extraSetFlags = ["--accept-dns=true" "--ssh=false"];
   };
 
   systemd.services.tailscale-autoconnect = {
@@ -86,7 +88,7 @@
       fi
       ${pkgs.tailscale}/bin/tailscale up \
         --authkey "file:${config.age.secrets."velomo-alpha/tailscale-authkey".path}" \
-        --accept-dns=false
+        --accept-dns=true
     '';
   };
 
