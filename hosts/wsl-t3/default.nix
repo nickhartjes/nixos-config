@@ -140,7 +140,7 @@
     users.nh = {
       imports = [../../components/home-manager/application/ai/t3code.nix];
       home.stateVersion = "26.05";
-      home.packages = with pkgs; [codex claude-code ripgrep];
+      home.packages = with pkgs; [codex claude-code antigravity-cli ripgrep];
       # GitHub over HTTPS with gh's token: no private key lives here, and the
       # Framework's agent is never forwarded (see the deploy recipe in justfile).
       programs.git = {
