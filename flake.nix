@@ -41,6 +41,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Bladmuziek: package and NixOS modules from the repo's deploy/ flake. Server on
+    # n100-nanoclaw, OMR worker on wsl-t3. No `follows`: the flake pins its own nixpkgs
+    # (PostgreSQL 19, Garage 2). `nix flake update bladmuziek` picks up a new release.
+    bladmuziek.url = "git+ssh://git@github.com/nickhartjes/cresendo-bladmuziek?dir=deploy";
+
     # SpecDeck app (HM). Tracks main on GitHub; `nix flake update specdeck`
     # after a release. hetzner-specdeck runs the release image instead.
     specdeck = {
@@ -224,6 +229,7 @@
           agenix.nixosModules.default
           {home-manager.extraSpecialArgs = {inherit inputs;};}
           ./hosts/wsl-t3
+          inputs.bladmuziek.nixosModules.worker
         ];
       };
 
@@ -311,6 +317,7 @@
           inputs.disko.nixosModules.disko
           agenix.nixosModules.default
           inputs.traders.nixosModules.traders
+          inputs.bladmuziek.nixosModules.server
         ];
       };
     };

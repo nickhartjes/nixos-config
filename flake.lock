@@ -108,6 +108,26 @@
         "type": "github"
       }
     },
+    "bladmuziek": {
+      "inputs": {
+        "nixpkgs": "nixpkgs"
+      },
+      "locked": {
+        "dir": "deploy",
+        "lastModified": 1796133944,
+        "narHash": "sha256-Svh8aHR0tbuUbQaFVzvNQ51+6SocnLKXbbXFka+KsWU=",
+        "ref": "refs/heads/main",
+        "rev": "29eaa1190bcb6a9593683a2ae3d805a611b200db",
+        "revCount": 305,
+        "type": "git",
+        "url": "ssh://git@github.com/nickhartjes/cresendo-bladmuziek"
+      },
+      "original": {
+        "dir": "deploy",
+        "type": "git",
+        "url": "ssh://git@github.com/nickhartjes/cresendo-bladmuziek"
+      }
+    },
     "bun2nix": {
       "inputs": {
         "flake-parts": "flake-parts_2",
@@ -873,7 +893,7 @@
     },
     "nixos-hardware": {
       "inputs": {
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs_2"
       },
       "locked": {
         "lastModified": 1795690694,
@@ -929,15 +949,18 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1789546076,
-        "narHash": "sha256-vWkSk5bbfTqdtMoSgD9FshACO8JCvXTFi+3cqEp0mH0=",
-        "rev": "b1b875982b17dabde9b4a37f3e229e74913e6db3",
-        "type": "tarball",
-        "url": "https://releases.nixos.org/nixos/unstable/nixos-26.11pre1074753.b1b875982b17/nixexprs.tar.xz"
+        "lastModified": 1795911899,
+        "narHash": "sha256-OKvZpNQnLc24N/vuklyiHDYmFT4ZQRb5b3Rovh1/Hkg=",
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "e713fda5ec9fad59317d86214b1ee646a11896ea",
+        "type": "github"
       },
       "original": {
-        "type": "tarball",
-        "url": "https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz"
+        "owner": "nixos",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
       }
     },
     "nixpkgs-darwin-x64": {
@@ -1004,6 +1027,19 @@
       }
     },
     "nixpkgs_2": {
+      "locked": {
+        "lastModified": 1789546076,
+        "narHash": "sha256-vWkSk5bbfTqdtMoSgD9FshACO8JCvXTFi+3cqEp0mH0=",
+        "rev": "b1b875982b17dabde9b4a37f3e229e74913e6db3",
+        "type": "tarball",
+        "url": "https://releases.nixos.org/nixos/unstable/nixos-26.11pre1074753.b1b875982b17/nixexprs.tar.xz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz"
+      }
+    },
+    "nixpkgs_3": {
       "locked": {
         "lastModified": 1795234589,
         "narHash": "sha256-f/VVvxf5RsQgWVhUtefoca5ktVg0DA2bnkMOcmSnozo=",
@@ -1160,6 +1196,7 @@
       "inputs": {
         "agenix": "agenix",
         "artcraft": "artcraft",
+        "bladmuziek": "bladmuziek",
         "caelestia-shell": "caelestia-shell",
         "dank-greeter": "dank-greeter",
         "dgop": "dgop",
@@ -1175,7 +1212,7 @@
         "nixos-hardware": "nixos-hardware",
         "nixos-management-skill": "nixos-management-skill",
         "nixos-wsl": "nixos-wsl",
-        "nixpkgs": "nixpkgs_2",
+        "nixpkgs": "nixpkgs_3",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "noctalia": "noctalia",
         "oh-my-pi": "oh-my-pi",

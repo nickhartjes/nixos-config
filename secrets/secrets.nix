@@ -171,4 +171,16 @@ in {
   # environment file from deploy/README.md (2) in the ja-instituut repo.
   "ja-instituut/ghcr-token.age".publicKeys = [framework-13 framework-13-2] ++ specdeckSystems;
   "ja-instituut/staging-env.age".publicKeys = [framework-13 framework-13-2] ++ specdeckSystems;
+
+  # Bladmuziek (github.com/nickhartjes/cresendo-bladmuziek, deploy/README.md).
+  # Server on n100-nanoclaw (hosts/n100-nanoclaw/bladmuziek.nix):
+  #   api.env:     SMTP_URL, S3_ACCESS_KEY_ID (GK + 24 hex), S3_SECRET_ACCESS_KEY (64 hex)
+  #   garage.env:  GARAGE_RPC_SECRET (64 hex), GARAGE_ADMIN_TOKEN
+  #   db-password: raw password of the `bladmuziek` database role, for the worker
+  # OMR worker on wsl-t3 (hosts/wsl-t3/bladmuziek-worker.nix):
+  #   worker.env:  DATABASE_PASSWORD, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY (same values as above)
+  "bladmuziek/api.env.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
+  "bladmuziek/garage.env.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
+  "bladmuziek/db-password.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
+  "bladmuziek/worker.env.age".publicKeys = [framework-13 framework-13-2 wsl-t3];
 }

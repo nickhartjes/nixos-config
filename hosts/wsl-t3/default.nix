@@ -3,7 +3,7 @@
   pkgs,
   ...
 }: {
-  imports = [./github-runner.nix];
+  imports = [./github-runner.nix ./bladmuziek-worker.nix];
 
   # Deliberately independent of hosts/common: WSL needs neither bootloader,
   # desktop services nor the workstation's secrets and complete application set.

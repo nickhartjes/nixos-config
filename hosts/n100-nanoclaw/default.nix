@@ -12,6 +12,7 @@
     ./configuration.nix
     ./n8n-backup.nix
     ./static-site.nix
+    ./bladmuziek.nix
     # Server-relevant components only. desktop-manager is skipped: it needs
     # the mango/niri nixos modules, which a headless host does not load.
     ../../components/nixos/system
