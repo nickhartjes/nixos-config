@@ -13,6 +13,8 @@
     serverHost = "n100-nanoclaw";
     serverDatabasePort = 5433;
     gpu = "rocm-wsl";
+    # archive.ubuntu.com was unreachable on 2026-12-01; the NL mirror also serves security updates.
+    ubuntuMirror = "http://nl.archive.ubuntu.com/ubuntu/";
     environmentFile = config.age.secrets."bladmuziek/worker.env".path;
   };
 }
