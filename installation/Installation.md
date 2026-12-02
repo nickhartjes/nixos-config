@@ -40,9 +40,9 @@
     ```shell
     sudo nixos-install --flake .#hostname
     ```
-    For testing purposes, you can use the blackhawk-vm configuration.
+    Hosts are listed in `hosts/registry.nix`, e.g.
     ```shell
-    sudo nixos-install --flake .#blackhawk-vm
+    sudo nixos-install --flake .#<host>
     ```
 11. Wait for the installation to finish. This may take a while. After the installation is complete, you will be prompted to reboot your system.
    df -
@@ -74,14 +74,14 @@ Failed to install bootloader
 
 
 ```shell
-sudo nix --experimental-features "nix-command flakes" run github:nix-community/disko/latest -- --mode destroy,format,mount ./hosts/vm/blackhawk/disko-config.nix
+sudo nix --experimental-features "nix-command flakes" run github:nix-community/disko/latest -- --mode destroy,format,mount ./hosts/<host>/disko-config.nix
 ```
 
 ```shell
-sudo nixos-install --flake .#blackhawk-vm
+sudo nixos-install --flake .#<host>
 ```
 
 
 ```shell
-sudo nixos-rebuild boot --flake .#blackhawk-vm
+sudo nixos-rebuild boot --flake .#<host>
 ```

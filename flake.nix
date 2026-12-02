@@ -218,108 +218,20 @@
     # These can be imported by Home Manager configurations
     # homeManagerModules = import ./modules/home-manager;
 
-    # NixOS configurations provided by this flake
-    # Each attribute in this set is a complete NixOS system configuration
-    nixosConfigurations = {
-      wsl-t3 = nixpkgs.lib.nixosSystem {
-        system = "x86_64-linux";
-        modules = [
-          inputs.nixos-wsl.nixosModules.default
-          home-manager.nixosModules.home-manager
-          agenix.nixosModules.default
-          {home-manager.extraSpecialArgs = {inherit inputs;};}
-          ./hosts/wsl-t3
-          inputs.bladmuziek.nixosModules.worker
-        ];
-      };
-
-      # Example structure for a NixOS configuration
-      # <hostname> = nixpkgs.lib.nixosSystem {
-      #   specialArgs = {inherit inputs outputs;};
-      #   modules = [
-      #     ./hosts/<hostname>
-      #     inputs.disko.nixosModules.disko
-      #     agenix.nixosModules.default
-      #   ];
-      # };
-
-      # NixOS configuration for 'vm-blackhawk'
-      vm-blackhawk = nixpkgs.lib.nixosSystem {
-        system = "x86_64-linux"; # Specify the system architecture
-        specialArgs = {inherit inputs outputs;}; # Pass inputs and flake outputs to the modules
-        modules = [
-          ./hosts/vm-blackhawk # Host-specific configuration
-          inputs.disko.nixosModules.disko # Disko module
-          agenix.nixosModules.default # Agenix module
-        ];
-      };
-
-      vm-desktop = nixpkgs.lib.nixosSystem {
-        system = "x86_64-linux"; # Specify the system architecture
-        specialArgs = {inherit inputs outputs;}; # Pass inputs and flake outputs to the modules
-        modules = [
-          ./hosts/vm-desktop # Host-specific configuration
-          inputs.disko.nixosModules.disko # Disko module
-          agenix.nixosModules.default # Agenix module
-        ];
-      };
-
-      framework-13 = nixpkgs.lib.nixosSystem {
-        system = "x86_64-linux"; # Specify the system architecture
-        specialArgs = {inherit inputs outputs;}; # Pass inputs and flake outputs to the modules
-        modules = [
-          ./hosts/framework-13 # Host-specific configuration
-          inputs.disko.nixosModules.disko # Disko module
-          agenix.nixosModules.default # Agenix module
-          nixos-hardware.nixosModules.framework-amd-ai-300-series # NixOS hardware module for framework-13
-          inputs.lanzaboote.nixosModules.lanzaboote
-          # inputs.niri.nixosModules.niri # Niri compositor module (niri disabled; its flake package no longer evaluates, see components/nixos/desktop-manager/niri.nix)
-          inputs.mango.nixosModules.mango # MangoWC compositor module
-          # nixpkgs now ships its own programs.mango module, which collides with the
-          # flake module above; keep the flake one so the compositor package stays in
-          # sync with the mango HM module.
-          {disabledModules = ["programs/wayland/mango.nix"];}
-          inputs.dms.nixosModules.dank-material-shell # Dank Material Shell module
-          inputs.dank-greeter.nixosModules.default # DMS greeter (programs.dms-greeter)
-          inputs.stylix.nixosModules.stylix # Stylix theming module
-        ];
-      };
-
-      # Minimal homelab server: NixOS + Docker + doco-cd (GitOps).
-      velomo-alpha = nixpkgs.lib.nixosSystem {
-        system = "x86_64-linux";
-        specialArgs = {inherit inputs outputs;};
-        modules = [
-          ./hosts/velomo-alpha
-          inputs.disko.nixosModules.disko
-          agenix.nixosModules.default
-        ];
-      };
-
-      # Hetzner Cloud VM: SpecDeck sharing service (podman) and TURN relay (coturn).
-      hetzner-specdeck = nixpkgs.lib.nixosSystem {
-        system = "x86_64-linux";
-        specialArgs = {inherit inputs outputs;};
-        modules = [
-          ./hosts/hetzner-specdeck
-          inputs.disko.nixosModules.disko
-          agenix.nixosModules.default
-          inputs.ja-instituut.nixosModules.default
-        ];
-      };
-
-      # Headless N100: NixOS + Docker + nanoclaw (Telegram-fronted agent host).
-      n100-nanoclaw = nixpkgs.lib.nixosSystem {
-        system = "x86_64-linux";
-        specialArgs = {inherit inputs outputs;};
-        modules = [
-          ./hosts/n100-nanoclaw
-          inputs.disko.nixosModules.disko
-          agenix.nixosModules.default
-          inputs.traders.nixosModules.traders
-          inputs.bladmuziek.nixosModules.server
-        ];
-      };
-    };
+    # NixOS configurations, generated from hosts/registry.nix (one entry per
+    # host: system, site, platform, RAM, roles and modules).
+    nixosConfigurations = let
+      registry = import ./hosts/registry.nix {inherit inputs;};
+    in
+      nixpkgs.lib.mapAttrs (_name: host:
+        nixpkgs.lib.nixosSystem {
+          inherit (host) system;
+          specialArgs = {
+            inherit inputs outputs;
+            hostMeta = builtins.removeAttrs host ["modules"];
+          };
+          modules = host.modules ++ [agenix.nixosModules.default];
+        })
+      registry;
   };
 }

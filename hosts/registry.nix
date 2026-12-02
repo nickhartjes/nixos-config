@@ -1,0 +1,111 @@
+# Single source of truth for every NixOS host in this flake.
+#
+# Naming convention for servers: <site>-<platform>-<nn>
+#   site      where it runs: home | hz (Hetzner)
+#   platform  what it runs on: n100 | um773 | wsl | cloud
+#   nn        two digits, never reused (a replacement box gets the next number)
+# Roles (what a host runs) stay out of the hostname; they live in `roles` below
+# and move between hosts without a rename. Personal machines (laptop, desktop
+# VMs) are outside the scheme.
+#
+# Fields:
+#   system   nixpkgs system string
+#   kind     server | personal
+#   site     home | hz | mobile
+#   platform hardware / hypervisor the host runs on
+#   ramGB    installed RAM (null = unknown); use it to decide where heavy roles go
+#   roles    what the host currently runs (documentation; not read by modules)
+#   modules  NixOS modules for the host, besides the ones every host gets
+#
+# The flake turns each entry into nixosConfigurations.<name>, adding agenix and
+# passing `hostMeta` (this entry minus `modules`) as a specialArg.
+{inputs}: let
+  inherit (inputs) nixos-hardware disko lanzaboote mango dms dank-greeter stylix nixos-wsl;
+in {
+  framework-13 = {
+    system = "x86_64-linux";
+    kind = "personal";
+    site = "mobile";
+    platform = "framework-13";
+    ramGB = null;
+    roles = ["laptop"];
+    modules = [
+      ./framework-13
+      disko.nixosModules.disko
+      nixos-hardware.nixosModules.framework-amd-ai-300-series
+      lanzaboote.nixosModules.lanzaboote
+      # inputs.niri.nixosModules.niri # niri disabled; its flake package no longer evaluates, see components/nixos/desktop-manager/niri.nix
+      mango.nixosModules.mango
+      # nixpkgs now ships its own programs.mango module, which collides with the
+      # flake module above; keep the flake one so the compositor package stays in
+      # sync with the mango HM module.
+      {disabledModules = ["programs/wayland/mango.nix"];}
+      dms.nixosModules.dank-material-shell
+      dank-greeter.nixosModules.default # DMS greeter (programs.dms-greeter)
+      stylix.nixosModules.stylix
+    ];
+  };
+
+  # Minisforum UM773. Minimal homelab server: NixOS + Docker + doco-cd (GitOps).
+  velomo-alpha = {
+    system = "x86_64-linux";
+    kind = "server";
+    site = "home";
+    platform = "um773";
+    ramGB = null;
+    roles = ["doco-cd" "zot-registry" "beszel" "scraper-app" "github-runner" "observability"];
+    modules = [
+      ./velomo-alpha
+      disko.nixosModules.disko
+    ];
+  };
+
+  # Headless N100: Docker + nanoclaw (Telegram-fronted agent host).
+  n100-nanoclaw = {
+    system = "x86_64-linux";
+    kind = "server";
+    site = "home";
+    platform = "n100";
+    ramGB = null; # 12 or 16, to be checked
+    roles = ["nanoclaw" "bladmuziek" "traders" "n8n" "static-site"];
+    modules = [
+      ./n100-nanoclaw
+      disko.nixosModules.disko
+      inputs.traders.nixosModules.traders
+      inputs.bladmuziek.nixosModules.server
+    ];
+  };
+
+  # NixOS-WSL on a Windows PC. Only up while Windows is up: keep restart-tolerant
+  # work here only.
+  wsl-t3 = {
+    system = "x86_64-linux";
+    kind = "server";
+    site = "home";
+    platform = "wsl";
+    ramGB = null;
+    roles = ["github-runner" "bladmuziek-worker"];
+    modules = [
+      nixos-wsl.nixosModules.default
+      inputs.home-manager.nixosModules.home-manager
+      {home-manager.extraSpecialArgs = {inherit inputs;};}
+      ./wsl-t3
+      inputs.bladmuziek.nixosModules.worker
+    ];
+  };
+
+  # Hetzner Cloud VM: SpecDeck sharing service (podman) and TURN relay (coturn).
+  hetzner-specdeck = {
+    system = "x86_64-linux";
+    kind = "server";
+    site = "hz";
+    platform = "cloud";
+    ramGB = null;
+    roles = ["specdeck" "coturn" "ja-instituut"];
+    modules = [
+      ./hetzner-specdeck
+      disko.nixosModules.disko
+      inputs.ja-instituut.nixosModules.default
+    ];
+  };
+}

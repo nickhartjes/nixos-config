@@ -56,10 +56,10 @@ nix flake init --template github:edolstra/nix-flake-template
 ```
 
 ```shell
-nix run github:nix-community/nixos-anywhere -- --flake  .#blackhawk-vm --vm-test
+nix run github:nix-community/nixos-anywhere -- --flake  .#<host> --vm-test
 ```
 ```shell
-nix run github:nix-community/nixos-anywhere -- --flake  .#blackhawk-vm --target-host nh@192.168.122.110
+nix run github:nix-community/nixos-anywhere -- --flake  .#<host> --target-host nh@192.168.122.110
 ```
 
 ```shell
@@ -67,16 +67,16 @@ nix-shell -p curl just --run "curl -s https://raw.githubusercontent.com/nickhart
 ```
 
 ```shell
-sudo nix run 'github:nix-community/disko/latest#disko-install' -- --flake github.com/nickhartjes/nixos-config#blackhawk-vm --disk main /dev/vda
+sudo nix run 'github:nix-community/disko/latest#disko-install' -- --flake github.com/nickhartjes/nixos-config#<host> --disk main /dev/vda
 ```
 
 
 ```shell
-sudo nix run 'github:nix-community/disko/latest#disko-install' -- --flake .#blackhawk-vm --disk nixos /dev/vda
+sudo nix run 'github:nix-community/disko/latest#disko-install' -- --flake .#<host> --disk nixos /dev/vda
 ```
 
 ```shell
-nix-shell -p just curl --run 'just --justfile <(curl -s https://raw.githubusercontent.com/nickhartjes/nixos-config/refs/heads/main/justfile) clean-install vm-blackhawk'
+nix-shell -p just curl --run 'just --justfile <(curl -s https://raw.githubusercontent.com/nickhartjes/nixos-config/refs/heads/main/justfile) clean-install <host>'
 ```
 
 ```shell
