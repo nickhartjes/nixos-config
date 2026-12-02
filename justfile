@@ -87,6 +87,17 @@ install-nanoclaw IP EXTRA="/home/nh/.local/state/n100-nanoclaw-extra":
         --flake .#n100-nanoclaw \
         root@{{IP}}
 
+# NixOS desktop VM in UTM on the MacBook (aarch64). This machine can't build
+# aarch64, so the VM's installer builds its own system (--build-on remote);
+# evaluation stays here, which is what fetches the private flake inputs.
+# Steps: docs/macbook-utm.md. Usage: just install-macbook-utm 192.168.1.50
+install-macbook-utm IP EXTRA="/home/nh/.local/state/macbook-utm-extra":
+    nix run nixpkgs#nixos-anywhere -- \
+        --build-on remote \
+        --extra-files {{EXTRA}} \
+        --flake .#macbook-utm \
+        root@{{IP}}
+
 # Same for the Hetzner Cloud TURN relay. Usage: just install-hetzner-specdeck 2.31.128.103
 install-hetzner-specdeck IP EXTRA="/home/nh/.local/state/hetzner-specdeck-extra":
     nix run nixpkgs#nixos-anywhere -- \

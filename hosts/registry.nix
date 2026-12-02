@@ -46,6 +46,25 @@ in {
     ];
   };
 
+  # Desktop VM in UTM (QEMU backend) on the MacBook. Same desktop as framework-13.
+  macbook-utm = {
+    system = "aarch64-linux";
+    kind = "personal";
+    site = "mobile";
+    platform = "utm-qemu";
+    ramGB = null;
+    roles = ["desktop"];
+    modules = [
+      ./macbook-utm
+      disko.nixosModules.disko
+      mango.nixosModules.mango
+      {disabledModules = ["programs/wayland/mango.nix"];} # see framework-13
+      dms.nixosModules.dank-material-shell
+      dank-greeter.nixosModules.default
+      stylix.nixosModules.stylix
+    ];
+  };
+
   # Minisforum UM773. Minimal homelab server: NixOS + Docker + doco-cd (GitOps).
   velomo-alpha = {
     system = "x86_64-linux";

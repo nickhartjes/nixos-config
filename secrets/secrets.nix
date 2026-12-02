@@ -16,6 +16,11 @@ let
   # so they can decrypt for `agenix -e` but never at boot.
   framework-13-host = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINF2qLIp0K5IhC75m7efjriiBqCrwrGFsq/tRC0NRJ3T root@framework-13";
 
+  # macbook-utm (UTM desktop VM) SSH host key. Pre-generated into
+  # ~/.local/state/macbook-utm-extra and seeded by `just install-macbook-utm`.
+  # Gets only the GitHub SSH key and the GPG key (hosts/macbook-utm).
+  macbook-utm = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIESA6PBBq9n32Q+O0hySN6gNsMVVuIwr1elEBxcTRRqt root@macbook-utm";
+
   systems = [framework-13-host];
   velomoSystems = [velomo-alpha];
   nanoclawSystems = [n100-nanoclaw];
@@ -31,10 +36,10 @@ in {
   # ~/.config/hevy-mcp.env and sourced by zsh (users/nh.nix).
   "framework-13/hevy-api-key.age".publicKeys = [framework-13 framework-13-2] ++ systems;
 
-  "nh/ssh-framework-13.age".publicKeys = [framework-13 framework-13-2] ++ systems;
-  "nh/ssh-framework-13.pub.age".publicKeys = [framework-13 framework-13-2] ++ systems;
-  "nh/gpg-private-key.age".publicKeys = [framework-13 framework-13-2] ++ systems;
-  "nh/gpg-public-key.age".publicKeys = [framework-13 framework-13-2] ++ systems;
+  "nh/ssh-framework-13.age".publicKeys = [framework-13 framework-13-2 macbook-utm] ++ systems;
+  "nh/ssh-framework-13.pub.age".publicKeys = [framework-13 framework-13-2 macbook-utm] ++ systems;
+  "nh/gpg-private-key.age".publicKeys = [framework-13 framework-13-2 macbook-utm] ++ systems;
+  "nh/gpg-public-key.age".publicKeys = [framework-13 framework-13-2 macbook-utm] ++ systems;
   # Second SSH identity for publishing (used per repo via core.sshCommand, not loaded into the agent).
   "nh/ssh-publish.age".publicKeys = [framework-13 framework-13-2] ++ systems;
   # git config included for repos under ~/publish/ (components/home-manager/development/git.nix).
