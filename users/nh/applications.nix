@@ -18,6 +18,7 @@
       alpaca.enable = false;
       opencode.enable = true;
       codex.enable = true;
+      pi.enable = true;
       antigravity.enable = true;
       lmstudio.enable = true;
       orca.enable = true;
