@@ -33,7 +33,24 @@
     users.nh = {
       imports = [../../components/home-manager/application/ai/t3code.nix];
       home.stateVersion = "26.05";
-      home.packages = with pkgs; [codex claude-code gh ripgrep];
+      home.packages = with pkgs; [codex claude-code ripgrep];
+      programs.bash.enable = true;
+      programs.mise = {
+        enable = true;
+        enableBashIntegration = true;
+      };
+      programs.git = {
+        enable = true;
+        settings.user = {
+          name = "Nick Hartjes";
+          email = "nick@hartj.es";
+        };
+      };
+      programs.gh = {
+        enable = true;
+        gitCredentialHelper.enable = true;
+        settings.git_protocol = "https";
+      };
       components.application.ai.t3code = {
         enable = true;
         server.enable = true;

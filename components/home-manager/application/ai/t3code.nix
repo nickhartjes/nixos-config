@@ -60,7 +60,7 @@ in {
         Environment = [
           "T3CODE_HOST=127.0.0.1"
           "T3CODE_PORT=3773"
-          "PATH=${config.home.profileDirectory}/bin:/run/current-system/sw/bin"
+          "PATH=${config.home.homeDirectory}/.local/share/mise/shims:${config.home.profileDirectory}/bin:/run/current-system/sw/bin"
         ];
         Restart = "on-failure";
         RestartSec = 5;

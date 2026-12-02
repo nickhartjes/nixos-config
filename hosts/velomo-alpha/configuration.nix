@@ -71,7 +71,7 @@
     # --ssh=false: Tailscale SSH bypasses sshd (PermitRootLogin, keys, sudo).
     # RunSSH is persisted in tailscaled's prefs, so it has to be cleared with
     # `tailscale set` on every start, not just left out of `tailscale up`.
-    extraSetFlags = ["--accept-dns=true" "--ssh=false"];
+    extraSetFlags = ["--accept-dns=true" "--ssh=false" "--operator=nh"];
   };
 
   systemd.services.tailscale-autoconnect = {
