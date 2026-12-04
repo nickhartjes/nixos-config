@@ -6,7 +6,32 @@
   lib,
   pkgs,
   ...
-}: {
+}: let
+  ladybirdAlpha = let
+    pname = "ladybird";
+    version = "2026.49.0";
+    src = pkgs.fetchurl {
+      url = "https://download.ladybird.org/linux/${version}/ladybird-${version}-Linux-x86_64.AppImage";
+      sha256 = "a3c9e3c5757b566f6d2b3b2b37c2bdc25a3aa6fb871deadbfbb2d977717cf135";
+    };
+    desktopItem = pkgs.makeDesktopItem {
+      name = pname;
+      desktopName = "Ladybird";
+      exec = "ladybird %U";
+      icon = "web-browser";
+      categories = ["Network" "WebBrowser"];
+      mimeTypes = ["text/html" "x-scheme-handler/http" "x-scheme-handler/https"];
+    };
+  in
+    pkgs.appimageTools.wrapType2 {
+      inherit pname version src;
+      extraInstallCommands = ''
+        mkdir -p "$out/share/applications"
+        ln -s ${desktopItem}/share/applications/ladybird.desktop "$out/share/applications/"
+      '';
+      meta.mainProgram = pname;
+    };
+in {
   imports = [
     # Include the results of the hardware scan.
     ./disko-config.nix
@@ -212,6 +237,7 @@
   # List packages installed in system profile. To search, run:
   # $ nix search wget
   environment.systemPackages = with pkgs; [
+    ladybirdAlpha
     wget
     vim
     sbctl # Secure Boot Control
