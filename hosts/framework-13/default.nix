@@ -104,6 +104,7 @@
       docker = {
         enable = true;
         rootless = true;
+        gvisor = true; # runsc sandbox runtime (ai-marketing-studio, hosted Claude Code)
       };
       podman.enable = false;
       qemu.enable = true;

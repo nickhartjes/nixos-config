@@ -10,13 +10,25 @@ with lib; let
   # Default bind address for published ports, but only on the default docker0
   # bridge: compose networks ignore it, so it is not the LAN guard (see
   # DOCKER-USER below).
-  daemonSettings.ip = "127.0.0.1";
+  #
+  # gVisor (runsc) as an extra OCI runtime: `docker run --runtime=runsc ...` runs the
+  # container on gVisor's user-space kernel instead of the host kernel. runc stays the
+  # default. Rootless daemons cannot manage cgroups, so runsc is told to skip them.
+  daemonSettings =
+    {ip = "127.0.0.1";}
+    // optionalAttrs cfg.gvisor {
+      runtimes.runsc = {
+        path = "${pkgs.gvisor}/bin/runsc";
+        runtimeArgs = optionals cfg.rootless ["--ignore-cgroups"];
+      };
+    };
 in {
   options.components.virtualization.docker = {
     enable = mkEnableOption "enable docker";
     # The docker group is root without sudo. Workstations run a per-user
     # daemon instead; servers keep the system daemon for doco-cd and runners.
     rootless = mkEnableOption "run docker rootless (per-user daemon, no docker group)";
+    gvisor = mkEnableOption "the gVisor runtime (runsc) alongside runc";
   };
 
   config = mkIf cfg.enable (mkMerge [
@@ -24,9 +36,11 @@ in {
       networking.extraHosts = ''
         127.0.0.1 host.docker.internal
       '';
-      environment.systemPackages = with pkgs; [
-        docker-compose
-      ];
+      environment.systemPackages = with pkgs;
+        [
+          docker-compose
+        ]
+        ++ optionals cfg.gvisor [gvisor];
     }
 
     (mkIf (!cfg.rootless) {
