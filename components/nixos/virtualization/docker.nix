@@ -29,6 +29,21 @@ in {
     # daemon instead; servers keep the system daemon for doco-cd and runners.
     rootless = mkEnableOption "run docker rootless (per-user daemon, no docker group)";
     gvisor = mkEnableOption "the gVisor runtime (runsc) alongside runc";
+    # Rootless runsc runs with --ignore-cgroups, so `docker run --memory/--pids-limit`
+    # are accepted but not applied. Every container (and gVisor sandbox) lives in the
+    # user's docker.service cgroup, so a cap there bounds all of them together.
+    memoryMax = mkOption {
+      type = types.nullOr types.str;
+      default = null;
+      example = "16G";
+      description = "MemoryMax for the rootless docker.service: all its containers together. Swap is capped at 0 as well, so the limit is real.";
+    };
+    tasksMax = mkOption {
+      type = types.nullOr types.int;
+      default = null;
+      example = 4096;
+      description = "TasksMax for the rootless docker.service: all its containers together.";
+    };
   };
 
   config = mkIf cfg.enable (mkMerge [
@@ -98,6 +113,12 @@ in {
         setSocketVariable = true;
         daemon.settings = daemonSettings;
       };
+      systemd.user.services.docker.serviceConfig =
+        optionalAttrs (cfg.memoryMax != null) {
+          MemoryMax = cfg.memoryMax;
+          MemorySwapMax = "0";
+        }
+        // optionalAttrs (cfg.tasksMax != null) {TasksMax = cfg.tasksMax;};
     })
   ]);
 }

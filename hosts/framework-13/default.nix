@@ -104,7 +104,10 @@
       docker = {
         enable = true;
         rootless = true;
-        gvisor = true; # runsc sandbox runtime (ai-marketing-studio, hosted Claude Code)
+        gvisor = true; # runsc sandbox runtime (ai-marketing-studio, local Claude Code runner)
+        # Caps all rootless containers together, gVisor sandboxes included (peak seen: 3.8G).
+        memoryMax = "16G";
+        tasksMax = 4096;
       };
       podman.enable = false;
       qemu.enable = true;
