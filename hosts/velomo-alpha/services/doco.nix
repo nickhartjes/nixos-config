@@ -72,6 +72,10 @@ in {
       # doco-cd runs as root in the container, so the 0400 root files are
       # readable here; deployed stacks only see what they mount explicitly.
       "/run/agenix:/run/agenix:ro"
+      # The catalog cutover's override files (cutover.nix): each stack's
+      # .doco-cd.yaml names /var/lib/velomo-cutover/override/<stack>.env as its
+      # last env file, so the path must be the same inside the container.
+      "/var/lib/velomo-cutover/override:/var/lib/velomo-cutover/override:ro"
     ];
   };
 }
