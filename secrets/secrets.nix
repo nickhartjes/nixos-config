@@ -79,6 +79,9 @@ in {
   # Slack incoming-webhook URL for Alertmanager (read via slack_api_url_file).
   # File contents are the bare URL; bind-mounted into the alertmanager container.
   "velomo-alpha/alertmanager-slack-url.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
+  # healthchecks.io ping URL of the check velomo-catalog, for Alertmanager's Watchdog heartbeat (read via url_file).
+  # File contents are the bare URL; bind-mounted into the alertmanager container.
+  "velomo-alpha/healthchecks-ping-url.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
 
   # Self-hosted GitHub Actions runner registration token for the
   # Dealdodo/frontend repo. Consumed once on first registration; after
