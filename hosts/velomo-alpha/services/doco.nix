@@ -55,6 +55,11 @@ in {
         - url: https://github.com/Dealdodo/frontend.git
           reference: main
           interval: 180
+        # The new catalog (catalog-rebuild change 11b): its .doco-cd.yaml deploys deploy/compose.yaml with the
+        # release pinned in deploy/prod.env. Its migrations are the release workflow's, not doco-cd's.
+        - url: https://github.com/Dealdodo/velomo-rebuild.git
+          reference: main
+          interval: 180
       '';
     };
 
