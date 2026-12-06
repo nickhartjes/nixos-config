@@ -136,6 +136,7 @@ in {
   "velomo-alpha/catalog.env.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
   "velomo-alpha/catalog-migrate.env.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
   "velomo-alpha/catalog-seed.env.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
+  "velomo-alpha/restore.env.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
   # GitHub Actions runner registration token for Dealdodo/velomo-rebuild on velomo-alpha (services/github-runner.nix),
   # for the release workflow's job labelled velomo-catalog-release. Consumed once on first registration. Create:
   #   gh api -X POST /repos/Dealdodo/velomo-rebuild/actions/runners/registration-token --jq .token

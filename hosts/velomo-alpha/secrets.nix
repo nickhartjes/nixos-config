@@ -169,6 +169,14 @@
       owner = "root";
       mode = "400";
     };
+    # The restored copy's settings for scraper's infra/backup/restore-to-temp.sh (velomo-rebuild docs/shadow-run.md,
+    # step 8), run as root and handed to its containers with --env-file: a READ-ONLY key on the backup bucket (IAM user
+    # velomo-catalog-restore, not the backups' writing key), catalog_seed_source's password, and the bucket's settings.
+    "velomo-alpha/restore.env" = {
+      file = ../../secrets/velomo-alpha/restore.env.age;
+      owner = "root";
+      mode = "400";
+    };
     "velomo-alpha/velomo-rebuild-runner-token" = {
       file = ../../secrets/velomo-alpha/velomo-rebuild-runner-token.age;
       owner = "root";
