@@ -50,6 +50,10 @@
   security.pam.sshAgentAuth.enable = true;
 
   virtualisation.docker.enable = true;
+  # Containers log to Docker's own files, not journald: journald rate-limits docker.service as one source, and under
+  # the velomo-rebuild release check it dropped thousands of container lines, among them PostgreSQL's "ready to accept
+  # connections" that Testcontainers waits for, failing the v0.2.1 and v0.2.2 checks.
+  virtualisation.docker.logDriver = "local";
 
   # Same secret and path as framework-13 (users/nh/secrets.nix); decrypted with
   # this host's SSH host key, the agenix default when openssh is enabled.
