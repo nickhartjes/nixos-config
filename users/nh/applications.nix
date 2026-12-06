@@ -58,6 +58,7 @@
       mpv.enable = true;
       obs.enable = true;
       vlc.enable = true;
+      voicestudio.enable = true;
     };
     security = {
       bitwarden.enable = true;
