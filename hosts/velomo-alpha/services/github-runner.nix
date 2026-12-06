@@ -111,4 +111,31 @@
       Environment = ["FORCE_JAVASCRIPT_ACTIONS_TO_NODE24=true"];
     };
   };
+
+  # The new catalog's releases (Dealdodo/velomo-rebuild, .github/workflows/release.yml): its publish-and-migrate job
+  # runs here, labelled velomo-catalog-release, so it pushes the image to zot on 127.0.0.1:5000 and migrates database
+  # velomo with scripts/release-migrate.sh (docker compose). Its CI stays on wsl-t3. The group lets the dynamic user
+  # read catalog-migrate.env (secrets.nix), which holds the migration role's password only.
+  # Re-register: gh api -X POST /repos/Dealdodo/velomo-rebuild/actions/runners/registration-token --jq .token
+  # then re-encrypt secrets/velomo-alpha/velomo-rebuild-runner-token.age.
+  users.groups.velomo-catalog-release = {};
+
+  services.github-runners.velomo-rebuild = {
+    enable = true;
+    url = "https://github.com/Dealdodo/velomo-rebuild";
+    tokenFile = config.age.secrets."velomo-alpha/velomo-rebuild-runner-token".path;
+    extraLabels = ["velomo-alpha" "velomo-catalog-release"];
+    replace = true;
+    extraPackages = with pkgs; [
+      docker
+      git
+      coreutils
+      gnused
+      gnugrep
+    ];
+    serviceOverrides = {
+      SupplementaryGroups = ["docker" "velomo-catalog-release"];
+      Environment = ["FORCE_JAVASCRIPT_ACTIONS_TO_NODE24=true"];
+    };
+  };
 }
