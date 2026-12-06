@@ -122,6 +122,9 @@
 
   services.github-runners.velomo-rebuild = {
     enable = true;
+    # Its own name: wsl-t3's CI runner for the same repo is called velomo-rebuild, and with replace = true two runners
+    # sharing a name keep taking each other's registration.
+    name = "velomo-alpha-catalog-release";
     url = "https://github.com/Dealdodo/velomo-rebuild";
     tokenFile = config.age.secrets."velomo-alpha/velomo-rebuild-runner-token".path;
     extraLabels = ["velomo-alpha" "velomo-catalog-release"];
