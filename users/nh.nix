@@ -77,12 +77,12 @@
     # host level, because home-manager.useGlobalPkgs is off — HM has its own
     # nixpkgs.config. Drop once bitwarden-desktop moves to electron_40+.
     #
-    # cypress 15.19.0 bundles electron 37.6.0, EOL since 2025-10-04 (checked
-    # 2026-09-07). Installed by components/home-manager/development/languages/
-    # nodejs.nix. Drop once cypress in nixpkgs bumps past electron 37.
+    # Cypress 16.2.1 bundles Electron 41.7.0, EOL since 2026-08-24.
+    # Installed by components/home-manager/development/languages/nodejs.nix.
+    # Drop this exception once Cypress ships a supported Electron release.
     nixpkgs.config.permittedInsecurePackages = [
       "electron-39.8.10"
-      "cypress-15.19.0"
+      "cypress-16.2.1"
     ];
 
     # Share Python build workarounds with the system package set.
