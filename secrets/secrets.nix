@@ -79,6 +79,9 @@ in {
   # Slack incoming-webhook URL for Alertmanager (read via slack_api_url_file).
   # File contents are the bare URL; bind-mounted into the alertmanager container.
   "velomo-alpha/alertmanager-slack-url.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
+  # healthchecks.io ping URL of the check velomo-catalog, for Alertmanager's Watchdog heartbeat (read via url_file).
+  # File contents are the bare URL; bind-mounted into the alertmanager container.
+  "velomo-alpha/healthchecks-ping-url.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
 
   # Self-hosted GitHub Actions runner registration token for the
   # Dealdodo/frontend repo. Consumed once on first registration; after
@@ -123,6 +126,20 @@ in {
   #   CATALOG_{FLYWAY,APP,READER,MONITOR,DB_MONITOR,AGENT,PRODUCER,CRAWLER_RECORDS}_PASSWORD,
   #   CATALOG_SHOPS_DB_PASSWORD, DB_FRONTEND_PASSWORD (copied from scraper-app.env)
   "velomo-alpha/catalog-db-roles.env.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
+
+  # The new catalog's per-stack files (velomo-rebuild docs/shadow-run.md, step 3), filled from catalog-db-roles.env by
+  # scripts/velomo-catalog-secrets.sh, which never shows a value:
+  #   catalog.env          the service: CATALOG_APP_PASSWORD, _SHOPS_DB_PASSWORD, _LOGIN_CLIENT_SECRET, _SIGN_IN_KEY,
+  #                        _RAW_PAGES_{ACCESS,SECRET}_KEY, _MEDIA_{ACCESS,SECRET}_KEY
+  #   catalog-migrate.env  the release's migration step: CATALOG_FLYWAY_PASSWORD
+  #   catalog-seed.env     the production seed (step 8): DB URLs and users, passwords, image bucket and keys
+  "velomo-alpha/catalog.env.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
+  "velomo-alpha/catalog-migrate.env.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
+  "velomo-alpha/catalog-seed.env.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
+  # GitHub Actions runner registration token for Dealdodo/velomo-rebuild on velomo-alpha (services/github-runner.nix),
+  # for the release workflow's job labelled velomo-catalog-release. Consumed once on first registration. Create:
+  #   gh api -X POST /repos/Dealdodo/velomo-rebuild/actions/runners/registration-token --jq .token
+  "velomo-alpha/velomo-rebuild-runner-token.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
 
   # Telegram bot token for the nanoclaw channel. Contents:
   #   TELEGRAM_BOT_TOKEN=...

@@ -87,6 +87,15 @@
       owner = "nobody";
       mode = "400";
     };
+    # healthchecks.io ping URL (check velomo-catalog) for the Watchdog heartbeat. Bind-mounted into the
+    # alertmanager container at /etc/alertmanager/healthchecks-ping-url and read via the heartbeat receiver's
+    # `url_file` (scraper's infra/observability/alertmanager.prod.yaml). Must exist before that stack deploys,
+    # or Docker creates an empty directory in its place. Owner nobody like the Slack URL.
+    "velomo-alpha/healthchecks-ping-url" = {
+      file = ../../secrets/velomo-alpha/healthchecks-ping-url.age;
+      owner = "nobody";
+      mode = "400";
+    };
     # GitHub Actions runner registration token for the Dealdodo/frontend repo.
     # Consumed once on first registration by services.github-runners.frontend.
     # Copied in by the runner module's root ExecStartPre, like the scraper token.
@@ -137,6 +146,31 @@
     # (docs/shadow-run.md, step 2). No stack reads it.
     "velomo-alpha/catalog-db-roles.env" = {
       file = ../../secrets/velomo-alpha/catalog-db-roles.env.age;
+      owner = "root";
+      mode = "400";
+    };
+    # The catalog service's secrets (velomo-rebuild deploy/compose.yaml env_file); doco-cd reads it from /run/agenix.
+    "velomo-alpha/catalog.env" = {
+      file = ../../secrets/velomo-alpha/catalog.env.age;
+      owner = "root";
+      mode = "400";
+    };
+    # The migration role's password for velomo-rebuild's release (scripts/release-migrate.sh), read by the
+    # velomo-rebuild runner's dynamic user through the group velomo-catalog-release (services/github-runner.nix).
+    "velomo-alpha/catalog-migrate.env" = {
+      file = ../../secrets/velomo-alpha/catalog-migrate.env.age;
+      owner = "root";
+      group = "velomo-catalog-release";
+      mode = "440";
+    };
+    # The production seed's settings (velomo-rebuild docs/migration.md), passed with docker run --env-file as root.
+    "velomo-alpha/catalog-seed.env" = {
+      file = ../../secrets/velomo-alpha/catalog-seed.env.age;
+      owner = "root";
+      mode = "400";
+    };
+    "velomo-alpha/velomo-rebuild-runner-token" = {
+      file = ../../secrets/velomo-alpha/velomo-rebuild-runner-token.age;
       owner = "root";
       mode = "400";
     };
