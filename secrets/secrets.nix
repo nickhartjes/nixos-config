@@ -97,6 +97,7 @@ in {
   # Loaded via env_files in .doco-cd.yaml; doco-cd reads it from /run/agenix.
   # Contains:
   #   - App: DATABASE_URL (with the velomo_reader password), MEILI_HOST, MEILI_SEARCH_KEY
+  #   - Catalog rebuild: CATALOG_DATABASE_URL (role frontend, database velomo; read only on CATALOG_READS=new)
   #   - Fider: FIDER_BASE_URL, FIDER_DB_PASSWORD, FIDER_JWT_SECRET,
   #     FIDER_EMAIL_NOREPLY, FIDER_SMTP_{HOST,PORT,USERNAME,PASSWORD,ENABLE_STARTTLS}
   #   - Auth (Astro-side): LOGTO_ISSUER, LOGTO_CLIENT_ID, LOGTO_CLIENT_SECRET,
@@ -112,6 +113,10 @@ in {
   # BACKUP_S3_{BUCKET,ENDPOINT,REGION,KEY,KEY_SECRET,URI_STYLE,VERIFY_TLS}
   # Create: cd secrets && agenix -e velomo-alpha/logto-app.env.age
   "velomo-alpha/logto-app.env.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
+
+  # Cloudflare API token for velomo-rebuild's cutover (deploy/cutover): Zone > Cache Purge on velomo.cc only.
+  # The bare token, no key. Create: cd secrets && agenix -e velomo-alpha/cloudflare-purge-token.age
+  "velomo-alpha/cloudflare-purge-token.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
 
   # Telegram bot token for the nanoclaw channel. Contents:
   #   TELEGRAM_BOT_TOKEN=...
