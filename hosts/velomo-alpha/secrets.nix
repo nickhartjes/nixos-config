@@ -133,5 +133,12 @@
       owner = "root";
       mode = "400";
     };
+    # The new catalog's database passwords, sourced as root when velomo-rebuild's role scripts run
+    # (docs/shadow-run.md, step 2). No stack reads it.
+    "velomo-alpha/catalog-db-roles.env" = {
+      file = ../../secrets/velomo-alpha/catalog-db-roles.env.age;
+      owner = "root";
+      mode = "400";
+    };
   };
 }

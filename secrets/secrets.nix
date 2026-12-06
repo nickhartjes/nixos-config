@@ -118,6 +118,12 @@ in {
   # The bare token, no key. Create: cd secrets && agenix -e velomo-alpha/cloudflare-purge-token.age
   "velomo-alpha/cloudflare-purge-token.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
 
+  # The new catalog's database passwords (velomo-rebuild docs/shadow-run.md, steps 2 and 3): the source the role
+  # scripts run from on the host, and the values the per-stack files copy. Contents:
+  #   CATALOG_{FLYWAY,APP,READER,MONITOR,DB_MONITOR,AGENT,PRODUCER,CRAWLER_RECORDS}_PASSWORD,
+  #   CATALOG_SHOPS_DB_PASSWORD, DB_FRONTEND_PASSWORD (copied from scraper-app.env)
+  "velomo-alpha/catalog-db-roles.env.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
+
   # Telegram bot token for the nanoclaw channel. Contents:
   #   TELEGRAM_BOT_TOKEN=...
   # Read by systemd.services.nanoclaw via EnvironmentFile.
