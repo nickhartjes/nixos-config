@@ -7,11 +7,11 @@
   fetchurl,
 }: let
   pname = "solidcraft";
-  version = "0.21.0";
+  version = "0.57.0";
 
   src = fetchurl {
     url = "https://github.com/tangency-labs/solidcraft/releases/download/v${version}/solidcraft-${version}-linux-x86_64.AppImage";
-    hash = "sha256-LZsqN2Ylk7qJeuzigDzQhlzgaeA0nCx+HDK6Vvw80vI=";
+    hash = "sha256-UhmLsdnc1asTSUlRumlVLqxFKThVL66nSMYZ3TsEqFs=";
   };
 
   contents = appimageTools.extract {inherit pname version src;};
@@ -30,7 +30,7 @@ in
 
     # The desktop file already execs `solidcraft`, the wrapper's binary name.
     extraInstallCommands = ''
-      install -Dm444 ${contents}/ai.storyteller.solidcraft.desktop -t $out/share/applications
+      install -Dm444 ${contents}/io.tangencylabs.solidcraft.desktop -t $out/share/applications
       cp -r ${contents}/usr/share/icons $out/share/
       ln -s ${cli}/bin/solidcraft-cli $out/bin/solidcraft-cli
     '';

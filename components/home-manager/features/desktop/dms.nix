@@ -27,8 +27,8 @@
         dmsPlugins = pkgs.fetchFromGitHub {
           owner = "AvengeMedia";
           repo = "dms-plugins";
-          rev = "a8a508bc371e7c3f2c7862d8840b88cf5c63978f";
-          hash = "sha256-3nHfkGzmmq8JpN7bmO8Z5zIumvx8dzwS1GtQ6V0XgMg=";
+          rev = "f1a7714d97cca1da09d08ab488499a8d8a23794c";
+          hash = "sha256-xdrjkkaByuyUFypgMLKdKs+9y0RdzqI1JTeUnx1lqp4=";
         };
       in {
         dankBatteryAlerts.src = "${dmsPlugins}/DankBatteryAlerts";
@@ -36,8 +36,8 @@
         amdGpuMonitor.src = pkgs.fetchFromGitHub {
           owner = "navidagz";
           repo = "dms-amd-gpu-monitor";
-          rev = "c93a377456c8d69ee2777c306c215d5ceeff9f20";
-          hash = "sha256-glQWy3DCZY8y+klcMLUfuyvuO2rath9SynDUBcsdqd4=";
+          rev = "04692ce1b93dc5ddaa5b7d1e5db2fddef64ae14a";
+          hash = "sha256-jVxu4+8L4A/7mPh6DQ/0cReVuiAlejtrS70RAVyCC3g=";
         };
       };
     };

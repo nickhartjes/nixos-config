@@ -21,11 +21,11 @@
 }:
 stdenv.mkDerivation (finalAttrs: {
   pname = "thinkrail";
-  version = "0.2.0";
+  version = "0.5.0";
 
   src = fetchurl {
     url = "https://github.com/JetBrains/thinkrail/releases/download/v${finalAttrs.version}/stable-linux-x64-ThinkRail-${finalAttrs.version}.tar.zst";
-    hash = "sha256-QJuN/aI8Cr5ScTG+/3RyMvW3qR3F34tFrTHShD/yjg0=";
+    hash = "sha256-SSiSNcPgLViaz3L/BMyK45JeqPD4YWVVSWuVxJCI/Js=";
   };
 
   nativeBuildInputs = [autoPatchelfHook makeWrapper zstd];

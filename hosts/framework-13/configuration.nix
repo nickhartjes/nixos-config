@@ -9,10 +9,10 @@
 }: let
   ladybirdAlpha = let
     pname = "ladybird";
-    version = "2026.49.0";
+    version = "2026.49.2";
     src = pkgs.fetchurl {
       url = "https://download.ladybird.org/linux/${version}/ladybird-${version}-Linux-x86_64.AppImage";
-      sha256 = "a3c9e3c5757b566f6d2b3b2b37c2bdc25a3aa6fb871deadbfbb2d977717cf135";
+      sha256 = "sha256-ySF0dqsobRBZAPez2lzxjiK9Zjy0PZv6BIulSpldDcc=";
     };
     desktopItem = pkgs.makeDesktopItem {
       name = pname;
