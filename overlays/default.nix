@@ -7,6 +7,7 @@
   # https://nixos.wiki/wiki/Overlays
   modifications = final: prev:
     (import ./python-workarounds.nix final prev)
+    // (import ./antigravity-cli.nix final prev)
     // {
       # gVisor 20261116 runs its sandbox kernel as separate "sidecar" binaries that runsc
       # looks for in bin/gvisor-bin/, next to itself. The nixpkgs package builds only runsc
@@ -71,6 +72,7 @@
     unstable = import inputs.nixpkgs-unstable {
       system = final.stdenv.hostPlatform.system;
       config.allowUnfree = true;
+      overlays = [(import ./antigravity-cli.nix)];
     };
   };
 }

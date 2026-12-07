@@ -16,6 +16,7 @@
   system.stateVersion = "26.05";
   nix.settings.experimental-features = ["nix-command" "flakes"];
   nixpkgs.config.allowUnfree = true;
+  nixpkgs.overlays = [(import ../../overlays/antigravity-cli.nix)];
 
   # DNS: systemd-resolved owns /etc/resolv.conf instead of WSL, so Tailscale
   # can add MagicDNS as a split route (*.barking-morpho.ts.net only) while every

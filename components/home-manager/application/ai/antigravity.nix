@@ -8,6 +8,7 @@
   pkgs-unstable = import inputs.nixpkgs-unstable {
     system = pkgs.stdenv.hostPlatform.system;
     config.allowUnfree = true;
+    overlays = [(import ../../../../overlays/antigravity-cli.nix)];
   };
 in {
   options.components.application.ai.antigravity = {
