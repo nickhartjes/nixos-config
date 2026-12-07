@@ -27,11 +27,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796521859,
-        "narHash": "sha256-VRRg8iU2puR1bAzK2wTQM/zeUAszbTU3lVVMAeUQYN8=",
+        "lastModified": 1796623543,
+        "narHash": "sha256-/yf0iE2twipW94Zs3F6Wc7d/obXmucVEVYHxVdfDyPc=",
         "owner": "devitek",
         "repo": "artcraft-nixos",
-        "rev": "432bf808a178ab8ea29d8c2c2acb95c86435e999",
+        "rev": "7d02350875e1cdeafae644d2eaecc9ca426e8096",
         "type": "github"
       },
       "original": {
@@ -387,11 +387,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796553767,
-        "narHash": "sha256-XayWkcMIHG2u0riLkoqBetuN0ZxGDEoWaH9Qo0cb+Sk=",
+        "lastModified": 1796626995,
+        "narHash": "sha256-UQLoz5z4lidIeq6ZwGjPsUvglLJsa/IEDAVTNz6DRbo=",
         "owner": "duxlabs-dev",
         "repo": "dux-shell",
-        "rev": "d17e46b755bc003e526cdab4483263a3fb02bb4b",
+        "rev": "d2be6dfa96ce90ba0c2310340bdbba6fcfd62368",
         "type": "github"
       },
       "original": {
@@ -671,11 +671,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796531898,
-        "narHash": "sha256-qbubcicmDsxsUVthUv5WFdfAdWdFfyQmlPjSkFQ4MZs=",
+        "lastModified": 1796619730,
+        "narHash": "sha256-oTnQZxyHhr3Gi29Qv6jkeM8pAI1H3qezzf3M7te2+pQ=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "f06f91ad43ac40f9919a32d671feff3777260870",
+        "rev": "b477e688fdb29844e805cc87dd2417875fbdb853",
         "type": "github"
       },
       "original": {
@@ -799,11 +799,11 @@
         "scenefx": "scenefx"
       },
       "locked": {
-        "lastModified": 1796528601,
-        "narHash": "sha256-LUmT8FF4QkRbGnKGQWU0X5ND0vgVdKaD8wMBBnH/5fM=",
+        "lastModified": 1796635446,
+        "narHash": "sha256-yQvPwKTb1CarPK+KN2TwVUuGni+DU9nCMrC9mR7C/2A=",
         "owner": "DreamMaoMao",
         "repo": "mango",
-        "rev": "6ac624f4f09b906446530951816bbcc88032656a",
+        "rev": "1d8aa2a6008109d85feb27123c34d941881a0980",
         "type": "github"
       },
       "original": {
@@ -896,11 +896,11 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1796139414,
-        "narHash": "sha256-StunNPOxevK93m78TUXd9/29ICxojoQiyM+wOK4g+wo=",
+        "lastModified": 1796585350,
+        "narHash": "sha256-Dk0+iKrFuEIWe8OwbFun2M5pZ5+ddsqcqAa0bO6/alk=",
         "owner": "NixOS",
         "repo": "nixos-hardware",
-        "rev": "274a526859231d19c0de183ffb3b97857461b6c8",
+        "rev": "14eac95b1e36fede3d2c7e4f4c659b2ceb5307c1",
         "type": "github"
       },
       "original": {
@@ -934,11 +934,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1794368463,
-        "narHash": "sha256-ncpk0eCCyhU7M7U/PGbtwb1PXqobksBBYbJJ13abV2g=",
+        "lastModified": 1796593993,
+        "narHash": "sha256-ERO4g/HzYNwGTCDuCQ1cwWFWGYprVeoDPrnUgRm5jFE=",
         "owner": "nix-community",
         "repo": "NixOS-WSL",
-        "rev": "05721a428830972f025a8575b1a19c418d422d1b",
+        "rev": "d5e30e2304ee8edc8e3107d8b7fa97bc1833858d",
         "type": "github"
       },
       "original": {
@@ -1062,11 +1062,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796568299,
-        "narHash": "sha256-vbiPxBgnVHbO1m8eUqWKAdBhC3e0k5zouALEOhzAE0A=",
+        "lastModified": 1796582216,
+        "narHash": "sha256-bnb2z6BLFjnlg7gnnVTHKgpLlskL84uEVk//5+IFAVk=",
         "owner": "noctalia-dev",
         "repo": "noctalia-shell",
-        "rev": "bd4a9546821410f60c5f6da726ea9c3c01fce126",
+        "rev": "6025fe656ae5252df03e668aa072f4f1b9a13b5c",
         "type": "github"
       },
       "original": {
@@ -1113,11 +1113,11 @@
         "rust-overlay": "rust-overlay_3"
       },
       "locked": {
-        "lastModified": 1796563323,
-        "narHash": "sha256-OCdbH5KNk+8xSwhVRXOo9cU88vuUte67E8W6ciDCYfo=",
+        "lastModified": 1796630227,
+        "narHash": "sha256-612ykqw57ij5z9yZN70kdNRpStG+JrxmSrILxTXP1TU=",
         "owner": "can1357",
         "repo": "oh-my-pi",
-        "rev": "ade4d525ea08cf45e10d54e2f77f85c54e8b79cc",
+        "rev": "9866fb8436a34dc32f72b0d3a94a552a67d09a76",
         "type": "github"
       },
       "original": {
@@ -1446,11 +1446,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796549124,
-        "narHash": "sha256-vi6fTRYKtiLHfPiemAFc4JLHiKAc38nxBgmSuZa/L3E=",
+        "lastModified": 1796633576,
+        "narHash": "sha256-nJ3Rt9cl/fLBu8n+HA44cwKFsjzBG8KbjHlScFTFBYY=",
         "owner": "omarcresp",
         "repo": "t3code-flake",
-        "rev": "010bcf0bd47927332ce27c1b257dbf0afb40c0ba",
+        "rev": "8f53e036ba5e21cc8cd75fefa2f83206409e6144",
         "type": "github"
       },
       "original": {
