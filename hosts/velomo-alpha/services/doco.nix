@@ -43,6 +43,9 @@ in {
       TZ = "Europe/Amsterdam";
       LOG_LEVEL = "info";
       GIT_ACCESS_TOKEN_FILE = "/run/doco/git-token";
+      # For git@github.com: polls. The token (a Dealdodo-scoped PAT) still serves the https:// ones. doco-cd picks the
+      # method by URL and trusts the host key on first use (its own known_hosts in the container's tmp dir).
+      SSH_PRIVATE_KEY_FILE = "/run/doco/ssh-key";
       # Point the docker SDK at the agenix-decrypted registry-auth config
       # so doco-cd can authenticate to zot (registry.velomo.nl + the
       # 127.0.0.1:5000 loopback) when pulling images. The docker SDK
@@ -61,8 +64,9 @@ in {
           reference: main
           interval: 180
         # Vexelwall: its .doco-cd.yaml deploys two stacks, vexelwall-prod and vexelwall-dev, each with the image pinned
-        # in deploy/prod.env / deploy/dev.env by the repo's deploy workflow. Needs the doco git token to read this repo.
-        - url: https://github.com/nickhartjes/vexelwall.git
+        # in deploy/prod.env / deploy/dev.env by the repo's deploy workflow. Cloned over SSH with the read-only deploy key
+        # (velomo-alpha/doco-ssh-key): the git token is scoped to Dealdodo and can't read this personal repo.
+        - url: git@github.com:nickhartjes/vexelwall.git
           reference: main
           interval: 180
       '';
@@ -73,6 +77,8 @@ in {
       "${dataDir}:${dataDir}"
       # Read-only mount of the agenix-decrypted PAT into a stable in-container path
       "${config.age.secrets."velomo-alpha/doco-git-token".path}:/run/doco/git-token:ro"
+      # Read-only mount of the deploy key used for git@github.com: polls (nickhartjes/vexelwall)
+      "${config.age.secrets."velomo-alpha/doco-ssh-key".path}:/run/doco/ssh-key:ro"
       # Docker registry auth (used by the docker SDK in doco-cd when
       # pulling private images from registry.velomo.nl / 127.0.0.1:5000).
       "${config.age.secrets."velomo-alpha/doco-docker-config.json".path}:/run/doco/docker/config.json:ro"
