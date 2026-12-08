@@ -126,7 +126,7 @@ in {
     # bridge at that moment lose their network until restarted; the host's stacks use compose networks, not docker0.
     after = ["network.target"];
     before = ["docker.service"];
-    path = [pkgs.iproute2 pkgs.iptables dockerPackage];
+    path = [pkgs.iproute2 pkgs.iptables dockerPackage pkgs.systemd];
     serviceConfig = {
       Type = "notify";
       # The default bridge must exist before dockerd starts with --bridge; it keeps the host Docker's docker0 for itself.
@@ -143,7 +143,11 @@ in {
       '';
       ExecStartPost = pkgs.writeShellScript "${ci2.name}-restore-docker0" ''
         ip link show docker0 >/dev/null 2>&1 && exit 0
-        # The host Docker's default network, from the host Docker itself; nothing to restore while it is not running.
+        # Nothing to restore while the host Docker is not running (at boot it starts after this one and creates docker0
+        # itself). Asking its socket then would start it through docker.socket, and docker.service waits for this unit:
+        # a deadlock that left the host Docker down after a reboot.
+        systemctl is-active --quiet docker.service || exit 0
+        # The host Docker's default network, from the host Docker itself.
         cidr=$(docker -H unix:///run/docker.sock network inspect bridge \
           -f '{{(index .IPAM.Config 0).Gateway}}/{{(index .IPAM.Config 0).Subnet}}' 2>/dev/null) || exit 0
         address=''${cidr%%/*}/''${cidr##*/}
