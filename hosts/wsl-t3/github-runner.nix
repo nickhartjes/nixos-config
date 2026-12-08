@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   ...
 }: let
@@ -73,6 +74,26 @@
         ++ extraEnv;
     };
   };
+
+  # A second Docker daemon for the second velomo-rebuild runner. The cutover rehearsal names its miniatures, images and
+  # networks mini1- to mini3- on whichever Docker it reaches, so two velomo-rebuild builds on one daemon would remove each
+  # other's containers mid-run. Each runner therefore gets a Docker of its own: names cannot clash, however the tests
+  # name things.
+  #
+  # It leaves the host's firewall alone (--iptables=false): two daemons that both manage the DOCKER chains would rewrite
+  # each other's rules and could drop the published ports of the host Docker's stacks. Published ports go through the
+  # userland proxy instead, and the masquerade for its address ranges comes from networking.nat below. Its ranges
+  # (10.211/16 for the default bridge, 10.212/16 for compose networks) stay clear of the host Docker's 172.17-31 and
+  # 192.168 pools and of WSL's 172.28.64/20.
+  ci2 = {
+    name = "docker-ci2";
+    bridge = "docker-ci2";
+    bridgeAddress = "10.211.0.1/16";
+    pool = "10.212.0.0/16";
+    socketDir = "/run/docker-ci2";
+    dataRoot = "/var/lib/docker-ci2";
+  };
+  dockerPackage = config.virtualisation.docker.package;
 in {
   # The registration token in tokenFile is consumed once on first registration; after that each runner persists its
   # own credentials under /var/lib/github-runner/<name>/ and the token can expire. To re-register from scratch
@@ -90,11 +111,83 @@ in {
     mode = "400";
   };
 
+  age.secrets."wsl-t3/velomo-rebuild-2-runner-token" = {
+    file = ../../secrets/wsl-t3/velomo-rebuild-2-runner-token.age;
+    mode = "400";
+  };
+
+  systemd.services.${ci2.name} = {
+    description = "Second Docker daemon, for the second velomo-rebuild runner";
+    wantedBy = ["multi-user.target"];
+    after = ["network.target" "docker.service"];
+    path = [pkgs.iproute2];
+    serviceConfig = {
+      Type = "notify";
+      # The default bridge must exist before dockerd starts with --bridge; it keeps the host Docker's docker0 for itself.
+      ExecStartPre = pkgs.writeShellScript "${ci2.name}-bridge" ''
+        ip link show ${ci2.bridge} >/dev/null 2>&1 || ip link add ${ci2.bridge} type bridge
+        ip addr replace ${ci2.bridgeAddress} dev ${ci2.bridge}
+        ip link set ${ci2.bridge} up
+      '';
+      ExecStart = lib.concatStringsSep " " [
+        "${dockerPackage}/bin/dockerd"
+        "--host=unix://${ci2.socketDir}/docker.sock"
+        "--group=docker"
+        "--data-root=${ci2.dataRoot}"
+        "--exec-root=${ci2.socketDir}/exec"
+        "--pidfile=${ci2.socketDir}/docker.pid"
+        "--bridge=${ci2.bridge}"
+        "--iptables=false"
+        "--ip6tables=false"
+        "--ip-masq=false"
+        "--default-address-pool=base=${ci2.pool},size=24"
+        # As the host Docker (default.nix): Docker's own log files, not journald.
+        "--log-driver=local"
+      ];
+      ExecReload = "${pkgs.procps}/bin/kill -s HUP $MAINPID";
+      RuntimeDirectory = ci2.name;
+      RuntimeDirectoryPreserve = "yes";
+      Delegate = "yes";
+      KillMode = "process";
+      LimitNOFILE = 1048576;
+      LimitNPROC = "infinity";
+      LimitCORE = "infinity";
+      TasksMax = "infinity";
+      Restart = "on-failure";
+    };
+  };
+
+  systemd.services.github-runner-velomo-rebuild-2 = {
+    after = ["${ci2.name}.service"];
+    requires = ["${ci2.name}.service"];
+  };
+
+  # Egress for the second daemon's containers (image builds, the miniature's downloads): the masquerade its
+  # --iptables=false leaves out.
+  networking.nat = {
+    enable = true;
+    externalInterface = "eth0";
+    internalIPs = [ci2.bridgeAddress ci2.pool];
+  };
+
   services.github-runners = {
     velomo-rebuild = mkRunner {
       name = "velomo-rebuild";
       repo = "Dealdodo/velomo-rebuild";
       tokenFile = config.age.secrets."wsl-t3/velomo-rebuild-runner-token".path;
+    };
+
+    # The second runner for velomo-rebuild: same labels, so builds and releases take whichever runner is free, with a
+    # Docker of its own (see ci2 above). Its Gradle and mise caches are its own too, so its first builds run cold.
+    velomo-rebuild-2 = mkRunner {
+      name = "velomo-rebuild-2";
+      repo = "Dealdodo/velomo-rebuild";
+      tokenFile = config.age.secrets."wsl-t3/velomo-rebuild-2-runner-token".path;
+      extraEnv = [
+        "DOCKER_HOST=unix://${ci2.socketDir}/docker.sock"
+        # Ryuk mounts the daemon's socket; Testcontainers would otherwise mount /var/run/docker.sock, the host Docker's.
+        "TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=${ci2.socketDir}/docker.sock"
+      ];
     };
 
     velomo-scraper-rebuild = mkRunner {
