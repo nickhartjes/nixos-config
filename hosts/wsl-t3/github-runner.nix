@@ -82,13 +82,14 @@
   #
   # It leaves the host's firewall alone (--iptables=false): two daemons that both manage the DOCKER chains would rewrite
   # each other's rules and could drop the published ports of the host Docker's stacks. Published ports go through the
-  # userland proxy instead, and the masquerade for its address ranges comes from networking.nat below. Its ranges
+  # userland proxy instead, and the service adds the masquerade for its address ranges itself. Its ranges
   # (10.211/16 for the default bridge, 10.212/16 for compose networks) stay clear of the host Docker's 172.17-31 and
   # 192.168 pools and of WSL's 172.28.64/20.
   ci2 = {
     name = "docker-ci2";
     bridge = "docker-ci2";
     bridgeAddress = "10.211.0.1/16";
+    bridgeRange = "10.211.0.0/16";
     pool = "10.212.0.0/16";
     socketDir = "/run/docker-ci2";
     dataRoot = "/var/lib/docker-ci2";
@@ -119,15 +120,41 @@ in {
   systemd.services.${ci2.name} = {
     description = "Second Docker daemon, for the second velomo-rebuild runner";
     wantedBy = ["multi-user.target"];
-    after = ["network.target" "docker.service"];
-    path = [pkgs.iproute2];
+    # dockerd started with a --bridge of its own deletes any interface named docker0 (seen on Docker 29.9.3), which is
+    # the host Docker's default bridge. So at boot this daemon starts first and the host Docker then creates docker0;
+    # when only this one restarts (a deploy), ExecStartPost puts docker0 back. Host-Docker containers on the default
+    # bridge at that moment lose their network until restarted; the host's stacks use compose networks, not docker0.
+    after = ["network.target"];
+    before = ["docker.service"];
+    path = [pkgs.iproute2 pkgs.iptables dockerPackage];
     serviceConfig = {
       Type = "notify";
       # The default bridge must exist before dockerd starts with --bridge; it keeps the host Docker's docker0 for itself.
+      # Then the egress for its containers (image builds, the miniature's downloads): the masquerade --iptables=false
+      # leaves out. Not networking.nat: that adds its rules through firewall.service, which is masked on this WSL host.
       ExecStartPre = pkgs.writeShellScript "${ci2.name}-bridge" ''
         ip link show ${ci2.bridge} >/dev/null 2>&1 || ip link add ${ci2.bridge} type bridge
         ip addr replace ${ci2.bridgeAddress} dev ${ci2.bridge}
         ip link set ${ci2.bridge} up
+        for range in ${ci2.bridgeRange} ${ci2.pool}; do
+          iptables -t nat -C POSTROUTING -s "$range" ! -d "$range" -j MASQUERADE 2>/dev/null \
+            || iptables -t nat -A POSTROUTING -s "$range" ! -d "$range" -j MASQUERADE
+        done
+      '';
+      ExecStartPost = pkgs.writeShellScript "${ci2.name}-restore-docker0" ''
+        ip link show docker0 >/dev/null 2>&1 && exit 0
+        # The host Docker's default network, from the host Docker itself; nothing to restore while it is not running.
+        cidr=$(docker -H unix:///run/docker.sock network inspect bridge \
+          -f '{{(index .IPAM.Config 0).Gateway}}/{{(index .IPAM.Config 0).Subnet}}' 2>/dev/null) || exit 0
+        address=''${cidr%%/*}/''${cidr##*/}
+        ip link add docker0 type bridge
+        ip addr add "$address" dev docker0
+        ip link set docker0 up
+      '';
+      ExecStopPost = pkgs.writeShellScript "${ci2.name}-unmasquerade" ''
+        for range in ${ci2.bridgeRange} ${ci2.pool}; do
+          iptables -t nat -D POSTROUTING -s "$range" ! -d "$range" -j MASQUERADE 2>/dev/null || true
+        done
       '';
       ExecStart = lib.concatStringsSep " " [
         "${dockerPackage}/bin/dockerd"
@@ -160,14 +187,6 @@ in {
   systemd.services.github-runner-velomo-rebuild-2 = {
     after = ["${ci2.name}.service"];
     requires = ["${ci2.name}.service"];
-  };
-
-  # Egress for the second daemon's containers (image builds, the miniature's downloads): the masquerade its
-  # --iptables=false leaves out.
-  networking.nat = {
-    enable = true;
-    externalInterface = "eth0";
-    internalIPs = [ci2.bridgeAddress ci2.pool];
   };
 
   services.github-runners = {
