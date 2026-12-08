@@ -80,21 +80,32 @@
   # other's containers mid-run. Each runner therefore gets a Docker of its own: names cannot clash, however the tests
   # name things.
   #
-  # It leaves the host's firewall alone (--iptables=false): two daemons that both manage the DOCKER chains would rewrite
-  # each other's rules and could drop the published ports of the host Docker's stacks. Published ports go through the
-  # userland proxy instead, and the service adds the masquerade for its address ranges itself. Its ranges
-  # (10.211/16 for the default bridge, 10.212/16 for compose networks) stay clear of the host Docker's 172.17-31 and
-  # 192.168 pools and of WSL's 172.28.64/20.
+  # That Docker and the runner live in a network namespace of their own (ci2), joined to the host by a veth pair and
+  # masqueraded out. Sharing the host's network did not work: two daemons pick host ports for published containers
+  # independently from the same range and collided ("address already in use"), each managed the same iptables chains,
+  # and a daemon with its own --bridge deleted the host Docker's docker0. In the namespace this Docker has its own ports,
+  # firewall and docker0, and the runner reaches its containers on localhost as the first runner does.
   ci2 = {
     name = "docker-ci2";
-    bridge = "docker-ci2";
-    bridgeAddress = "10.211.0.1/16";
-    bridgeRange = "10.211.0.0/16";
-    pool = "10.212.0.0/16";
+    netns = "ci2";
+    # The veth pair: hostAddress on the host's end, nsAddress inside the namespace.
+    hostIf = "ci2-host";
+    nsIf = "ci2-ns";
+    hostAddress = "10.213.0.1";
+    nsAddress = "10.213.0.2";
+    link = "10.213.0.0/30";
     socketDir = "/run/docker-ci2";
     dataRoot = "/var/lib/docker-ci2";
   };
   dockerPackage = config.virtualisation.docker.package;
+  # In the namespace the host's resolver (systemd-resolved on 127.0.0.53) is out of reach; both services see this file
+  # as /etc/resolv.conf instead: WSL's DNS proxy, on the host's loopback and so reachable over the veth, then public
+  # resolvers. `ip netns exec ci2` uses the same file.
+  nsResolvConf = "/etc/netns/${ci2.netns}/resolv.conf";
+  inNetns = {
+    NetworkNamespacePath = "/run/netns/${ci2.netns}";
+    BindReadOnlyPaths = ["${nsResolvConf}:/etc/resolv.conf"];
+  };
 in {
   # The registration token in tokenFile is consumed once on first registration; after that each runner persists its
   # own credentials under /var/lib/github-runner/<name>/ and the token can expire. To re-register from scratch
@@ -117,80 +128,84 @@ in {
     mode = "400";
   };
 
-  systemd.services.${ci2.name} = {
-    description = "Second Docker daemon, for the second velomo-rebuild runner";
+  environment.etc."netns/${ci2.netns}/resolv.conf".text = ''
+    nameserver 10.255.255.254
+    nameserver 1.1.1.1
+    nameserver 9.9.9.9
+  '';
+
+  systemd.services."netns-${ci2.netns}" = {
+    description = "Network namespace for the second velomo-rebuild runner and its Docker";
     wantedBy = ["multi-user.target"];
-    # dockerd started with a --bridge of its own deletes any interface named docker0 (seen on Docker 29.9.3), which is
-    # the host Docker's default bridge. So at boot this daemon starts first and the host Docker then creates docker0;
-    # when only this one restarts (a deploy), ExecStartPost puts docker0 back. Host-Docker containers on the default
-    # bridge at that moment lose their network until restarted; the host's stacks use compose networks, not docker0.
     after = ["network.target"];
-    before = ["docker.service"];
-    path = [pkgs.iproute2 pkgs.iptables dockerPackage pkgs.systemd];
+    path = [pkgs.iproute2 pkgs.iptables];
     serviceConfig = {
-      Type = "notify";
-      # The default bridge must exist before dockerd starts with --bridge; it keeps the host Docker's docker0 for itself.
-      # Then the egress for its containers (image builds, the miniature's downloads): the masquerade --iptables=false
-      # leaves out. Not networking.nat: that adds its rules through firewall.service, which is masked on this WSL host.
-      ExecStartPre = pkgs.writeShellScript "${ci2.name}-bridge" ''
-        ip link show ${ci2.bridge} >/dev/null 2>&1 || ip link add ${ci2.bridge} type bridge
-        ip addr replace ${ci2.bridgeAddress} dev ${ci2.bridge}
-        ip link set ${ci2.bridge} up
-        for range in ${ci2.bridgeRange} ${ci2.pool}; do
-          iptables -t nat -C POSTROUTING -s "$range" ! -d "$range" -j MASQUERADE 2>/dev/null \
-            || iptables -t nat -A POSTROUTING -s "$range" ! -d "$range" -j MASQUERADE
-        done
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = pkgs.writeShellScript "netns-${ci2.netns}-up" ''
+        set -eu
+        ip netns list | grep -qw ${ci2.netns} || ip netns add ${ci2.netns}
+        if ! ip link show ${ci2.hostIf} >/dev/null 2>&1; then
+          ip link add ${ci2.hostIf} type veth peer name ${ci2.nsIf}
+          ip link set ${ci2.nsIf} netns ${ci2.netns}
+        fi
+        ip addr replace ${ci2.hostAddress}/30 dev ${ci2.hostIf}
+        ip link set ${ci2.hostIf} up
+        ip -n ${ci2.netns} link set lo up
+        ip -n ${ci2.netns} addr replace ${ci2.nsAddress}/30 dev ${ci2.nsIf}
+        ip -n ${ci2.netns} link set ${ci2.nsIf} up
+        ip -n ${ci2.netns} route replace default via ${ci2.hostAddress}
+        # Out to the world as the host. Not networking.nat: that adds its rules through firewall.service, which is
+        # masked on this WSL host.
+        iptables -t nat -C POSTROUTING -s ${ci2.link} ! -d ${ci2.link} -j MASQUERADE 2>/dev/null \
+          || iptables -t nat -A POSTROUTING -s ${ci2.link} ! -d ${ci2.link} -j MASQUERADE
       '';
-      ExecStartPost = pkgs.writeShellScript "${ci2.name}-restore-docker0" ''
-        ip link show docker0 >/dev/null 2>&1 && exit 0
-        # Nothing to restore while the host Docker is not running (at boot it starts after this one and creates docker0
-        # itself). Asking its socket then would start it through docker.socket, and docker.service waits for this unit:
-        # a deadlock that left the host Docker down after a reboot.
-        systemctl is-active --quiet docker.service || exit 0
-        # The host Docker's default network, from the host Docker itself.
-        cidr=$(docker -H unix:///run/docker.sock network inspect bridge \
-          -f '{{(index .IPAM.Config 0).Gateway}}/{{(index .IPAM.Config 0).Subnet}}' 2>/dev/null) || exit 0
-        address=''${cidr%%/*}/''${cidr##*/}
-        ip link add docker0 type bridge
-        ip addr add "$address" dev docker0
-        ip link set docker0 up
+      ExecStop = pkgs.writeShellScript "netns-${ci2.netns}-down" ''
+        iptables -t nat -D POSTROUTING -s ${ci2.link} ! -d ${ci2.link} -j MASQUERADE 2>/dev/null || true
+        ip link del ${ci2.hostIf} 2>/dev/null || true
+        ip netns del ${ci2.netns} 2>/dev/null || true
       '';
-      ExecStopPost = pkgs.writeShellScript "${ci2.name}-unmasquerade" ''
-        for range in ${ci2.bridgeRange} ${ci2.pool}; do
-          iptables -t nat -D POSTROUTING -s "$range" ! -d "$range" -j MASQUERADE 2>/dev/null || true
-        done
-      '';
-      ExecStart = lib.concatStringsSep " " [
-        "${dockerPackage}/bin/dockerd"
-        "--host=unix://${ci2.socketDir}/docker.sock"
-        "--group=docker"
-        "--data-root=${ci2.dataRoot}"
-        "--exec-root=${ci2.socketDir}/exec"
-        "--pidfile=${ci2.socketDir}/docker.pid"
-        "--bridge=${ci2.bridge}"
-        "--iptables=false"
-        "--ip6tables=false"
-        "--ip-masq=false"
-        "--default-address-pool=base=${ci2.pool},size=24"
-        # As the host Docker (default.nix): Docker's own log files, not journald.
-        "--log-driver=local"
-      ];
-      ExecReload = "${pkgs.procps}/bin/kill -s HUP $MAINPID";
-      RuntimeDirectory = ci2.name;
-      RuntimeDirectoryPreserve = "yes";
-      Delegate = "yes";
-      KillMode = "process";
-      LimitNOFILE = 1048576;
-      LimitNPROC = "infinity";
-      LimitCORE = "infinity";
-      TasksMax = "infinity";
-      Restart = "on-failure";
     };
   };
 
+  systemd.services.${ci2.name} = {
+    description = "Second Docker daemon, for the second velomo-rebuild runner";
+    wantedBy = ["multi-user.target"];
+    after = ["netns-${ci2.netns}.service"];
+    bindsTo = ["netns-${ci2.netns}.service"];
+    serviceConfig =
+      inNetns
+      // {
+        Type = "notify";
+        ExecStart = lib.concatStringsSep " " [
+          "${dockerPackage}/bin/dockerd"
+          "--host=unix://${ci2.socketDir}/docker.sock"
+          "--group=docker"
+          "--data-root=${ci2.dataRoot}"
+          "--exec-root=${ci2.socketDir}/exec"
+          "--pidfile=${ci2.socketDir}/docker.pid"
+          # As the host Docker (default.nix): Docker's own log files, not journald.
+          "--log-driver=local"
+        ];
+        ExecReload = "${pkgs.procps}/bin/kill -s HUP $MAINPID";
+        RuntimeDirectory = ci2.name;
+        RuntimeDirectoryPreserve = "yes";
+        Delegate = "yes";
+        KillMode = "process";
+        LimitNOFILE = 1048576;
+        LimitNPROC = "infinity";
+        LimitCORE = "infinity";
+        TasksMax = "infinity";
+        Restart = "on-failure";
+      };
+  };
+
+  # The runner in the same namespace, so the containers it publishes are on its localhost.
   systemd.services.github-runner-velomo-rebuild-2 = {
     after = ["${ci2.name}.service"];
     requires = ["${ci2.name}.service"];
+    bindsTo = ["netns-${ci2.netns}.service"];
+    serviceConfig = inNetns;
   };
 
   services.github-runners = {
