@@ -182,5 +182,12 @@
       owner = "root";
       mode = "400";
     };
+    # Vexelwall production's Resend and Stripe keys (nickhartjes/vexelwall deploy/compose.yaml env_file,
+    # VEXELWALL_SECRETS_FILE in deploy/prod.env). Read by doco-cd, which runs as root.
+    "velomo-alpha/vexelwall-prod.env" = {
+      file = ../../secrets/velomo-alpha/vexelwall-prod.env.age;
+      owner = "root";
+      mode = "400";
+    };
   };
 }
