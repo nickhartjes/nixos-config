@@ -15,6 +15,12 @@
       owner = "root";
       mode = "400";
     };
+    # SSH key for doco-cd's git@github.com polls (read-only deploy key on nickhartjes/vexelwall).
+    "velomo-alpha/doco-ssh-key" = {
+      file = ../../secrets/velomo-alpha/doco-ssh-key.age;
+      owner = "root";
+      mode = "400";
+    };
     # htpasswd for zot registry (bind-mounted into the zot container, which
     # runs as root).
     "velomo-alpha/zot-htpasswd" = {

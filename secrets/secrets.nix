@@ -146,6 +146,9 @@ in {
   # Vexelwall production (nickhartjes/vexelwall deploy/vexelwall-prod.env.example), read by the vexelwall-prod
   # doco-cd stack's compose env_file. Contents: RESEND_API_KEY, MAIL_FROM, STRIPE_WEBHOOK_SECRET, STRIPE_SECRET_KEY.
   # Create: cd secrets && agenix -e velomo-alpha/vexelwall-prod.env.age
+  # Read-only deploy key on nickhartjes/vexelwall (GitHub > Settings > Deploy keys, "doco-cd@velomo-alpha"), so
+  # doco-cd can clone a repo outside the Dealdodo org that its token covers (services/doco.nix SSH_PRIVATE_KEY_FILE).
+  "velomo-alpha/doco-ssh-key.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
   "velomo-alpha/vexelwall-prod.env.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
 
   # Telegram bot token for the nanoclaw channel. Contents:
