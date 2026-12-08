@@ -86,6 +86,10 @@
   # and a daemon with its own --bridge deleted the host Docker's docker0. In the namespace this Docker has its own ports,
   # firewall and docker0, and the runner reaches its containers on localhost as the first runner does.
   ci2 = {
+    # Off at boot: two builds at once overloaded this machine (20 WSL CPUs, 48 GB; load ~70 and both builds' timeouts
+    # failed on 8 Dec), so velomo-rebuild builds one at a time on the first runner. Everything stays defined; set this
+    # to true (or `systemctl start github-runner-velomo-rebuild-2`) to run two again.
+    autostart = false;
     name = "docker-ci2";
     netns = "ci2";
     # The veth pair: hostAddress on the host's end, nsAddress inside the namespace.
@@ -136,7 +140,7 @@ in {
 
   systemd.services."netns-${ci2.netns}" = {
     description = "Network namespace for the second velomo-rebuild runner and its Docker";
-    wantedBy = ["multi-user.target"];
+    wantedBy = lib.optional ci2.autostart "multi-user.target";
     after = ["network.target"];
     path = [pkgs.iproute2 pkgs.iptables];
     serviceConfig = {
@@ -170,7 +174,7 @@ in {
 
   systemd.services.${ci2.name} = {
     description = "Second Docker daemon, for the second velomo-rebuild runner";
-    wantedBy = ["multi-user.target"];
+    wantedBy = lib.optional ci2.autostart "multi-user.target";
     after = ["netns-${ci2.netns}.service"];
     bindsTo = ["netns-${ci2.netns}.service"];
     serviceConfig =
@@ -202,6 +206,7 @@ in {
 
   # The runner in the same namespace, so the containers it publishes are on its localhost.
   systemd.services.github-runner-velomo-rebuild-2 = {
+    wantedBy = lib.mkForce (lib.optional ci2.autostart "multi-user.target");
     after = ["${ci2.name}.service"];
     requires = ["${ci2.name}.service"];
     bindsTo = ["netns-${ci2.netns}.service"];
