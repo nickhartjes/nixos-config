@@ -143,6 +143,10 @@ in {
   # for the release workflow's job labelled velomo-catalog-release. Consumed once on first registration. Create:
   #   gh api -X POST /repos/Dealdodo/velomo-rebuild/actions/runners/registration-token --jq .token
   "velomo-alpha/velomo-rebuild-runner-token.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
+  # Vexelwall production (nickhartjes/vexelwall deploy/vexelwall-prod.env.example), read by the vexelwall-prod
+  # doco-cd stack's compose env_file. Contents: RESEND_API_KEY, MAIL_FROM, STRIPE_WEBHOOK_SECRET, STRIPE_SECRET_KEY.
+  # Create: cd secrets && agenix -e velomo-alpha/vexelwall-prod.env.age
+  "velomo-alpha/vexelwall-prod.env.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
 
   # Telegram bot token for the nanoclaw channel. Contents:
   #   TELEGRAM_BOT_TOKEN=...

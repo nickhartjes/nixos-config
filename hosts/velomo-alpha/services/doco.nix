@@ -60,6 +60,11 @@ in {
         - url: https://github.com/Dealdodo/velomo-rebuild.git
           reference: main
           interval: 180
+        # Vexelwall: its .doco-cd.yaml deploys two stacks, vexelwall-prod and vexelwall-dev, each with the image pinned
+        # in deploy/prod.env / deploy/dev.env by the repo's deploy workflow. Needs the doco git token to read this repo.
+        - url: https://github.com/nickhartjes/vexelwall.git
+          reference: main
+          interval: 180
       '';
     };
 
