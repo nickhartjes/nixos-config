@@ -9,6 +9,8 @@
 # 2. Asks for the Logto client secret of the catalog's application (typed, not echoed).
 # 3. Writes catalog.env, catalog-migrate.env and catalog-seed.env whole, and sets the catalog's keys in
 #    observability.env and scraper-app.env, keeping every other line of those two.
+#    scraper-app.env gets the old app's catalog logins: catalog_producer (intake) and catalog_reader (its reads once
+#    CATALOG_HANDOFF_MODE=on).
 # 4. Prints each file's names, never a value.
 #
 # Not here: restore.env (the backup bucket's read-only key) and healthchecks-ping-url, which come from outside services
@@ -60,9 +62,9 @@ get() {
 # Every value below must be there before anything is written: a failed lookup inside a command substitution would
 # otherwise leave an empty value.
 for key in CATALOG_APP_PASSWORD CATALOG_FLYWAY_PASSWORD CATALOG_SHOPS_DB_PASSWORD CATALOG_PRODUCER_PASSWORD \
-    CATALOG_MONITOR_PASSWORD CATALOG_DB_MONITOR_PASSWORD CATALOG_SIGN_IN_KEY CRAWLER_RAW_PAGES_ACCESS_KEY \
-    CRAWLER_RAW_PAGES_SECRET_KEY CATALOG_RAW_PAGES_ACCESS_KEY CATALOG_RAW_PAGES_SECRET_KEY CATALOG_MEDIA_ACCESS_KEY \
-    CATALOG_MEDIA_SECRET_KEY CATALOG_SEED_SOURCE_PASSWORD; do
+    CATALOG_READER_PASSWORD CATALOG_MONITOR_PASSWORD CATALOG_DB_MONITOR_PASSWORD CATALOG_SIGN_IN_KEY \
+    CRAWLER_RAW_PAGES_ACCESS_KEY CRAWLER_RAW_PAGES_SECRET_KEY CATALOG_RAW_PAGES_ACCESS_KEY \
+    CATALOG_RAW_PAGES_SECRET_KEY CATALOG_MEDIA_ACCESS_KEY CATALOG_MEDIA_SECRET_KEY CATALOG_SEED_SOURCE_PASSWORD; do
     get "$key" >/dev/null
 done
 
@@ -113,8 +115,10 @@ set_keys "$dir/observability.env.age" "$(printf '%s\n' \
     "CATALOG_MONITOR_PASSWORD=$(get CATALOG_MONITOR_PASSWORD)")"
 
 # In scraper-app.env CATALOG_RAW_PAGES_* are the crawler's keys; the catalog's own go in as CATALOG_SERVICE_*.
+# CATALOG_READ_DB_PASSWORD is catalog_reader's: the old app reads the catalog with it from CATALOG_HANDOFF_MODE=on.
 set_keys "$dir/scraper-app.env.age" "$(printf '%s\n' \
     "CATALOG_INTAKE_DB_PASSWORD=$(get CATALOG_PRODUCER_PASSWORD)" \
+    "CATALOG_READ_DB_PASSWORD=$(get CATALOG_READER_PASSWORD)" \
     "CATALOG_RAW_PAGES_ACCESS_KEY=$(get CRAWLER_RAW_PAGES_ACCESS_KEY)" \
     "CATALOG_RAW_PAGES_SECRET_KEY=$(get CRAWLER_RAW_PAGES_SECRET_KEY)" \
     "CATALOG_SERVICE_RAW_PAGES_ACCESS_KEY=$(get CATALOG_RAW_PAGES_ACCESS_KEY)" \
