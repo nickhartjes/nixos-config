@@ -229,5 +229,7 @@ in {
   "bladmuziek/api.env.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
   "bladmuziek/garage.env.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
   "bladmuziek/db-password.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
+  # tunnel.env: TUNNEL_TOKEN for the bladmuziek-n100 tunnel (hartj.es Cloudflare account)
+  "bladmuziek/tunnel.env.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
   "bladmuziek/worker.env.age".publicKeys = [framework-13 framework-13-2 wsl-t3];
 }

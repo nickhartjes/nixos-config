@@ -3,8 +3,9 @@
   # API + website, PostgreSQL 19, Garage S3, nightly backup. The OMR worker runs on
   # wsl-t3 and reaches Postgres and S3 over Tailscale only.
   #
-  # Public access goes through the existing site tunnel (static-site.nix): add the
-  # public hostname below in the Cloudflare dashboard -> http://127.0.0.1:3000.
+  # Public access goes through its own Cloudflare Tunnel (bladmuziek-n100, in the
+  # hartj.es Cloudflare account; the site tunnel lives in another account). The
+  # public hostname -> http://localhost:3000 is set in that dashboard.
   age.secrets = {
     "bladmuziek/api.env" = {
       file = ../../secrets/bladmuziek/api.env.age;
@@ -13,6 +14,11 @@
     };
     "bladmuziek/garage.env" = {
       file = ../../secrets/bladmuziek/garage.env.age;
+      owner = "root";
+      mode = "400";
+    };
+    "bladmuziek/tunnel.env" = {
+      file = ../../secrets/bladmuziek/tunnel.env.age;
       owner = "root";
       mode = "400";
     };
@@ -26,7 +32,7 @@
 
   services.bladmuziek.server = {
     enable = true;
-    # ASSUMPTION: domain not confirmed yet. Change both lines together.
+    # Change both lines together.
     publicUrl = "https://bladmuziek.hartj.es";
     mailFrom = "Bladmuziek <bladmuziek@hartj.es>";
     environmentFile = config.age.secrets."bladmuziek/api.env".path;
@@ -36,8 +42,7 @@
       port = 5433;
       workerPasswordFile = config.age.secrets."bladmuziek/db-password".path;
     };
-    # The site tunnel carries this hostname too; no second tunnel.
-    tunnel.tokenFile = null;
+    tunnel.tokenFile = config.age.secrets."bladmuziek/tunnel.env".path;
     # Same disk as Garage (this host has one NVMe): protects against mistakes, not
     # against losing the disk. Copy it off the machine (see deploy/README.md).
     backup.dir = "/var/backup/bladmuziek";
