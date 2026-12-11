@@ -52,9 +52,6 @@ in {
     # Audio codec runtime power saving.
     "snd_hda_intel.power_save=1"
 
-    # Intel Wi-Fi (this board has an iwlwifi card, not the stock MediaTek).
-    "iwlwifi.power_save=1"
-
     # Deliberately NOT set here -- see git history for why each was removed:
     #   mem_sleep_default=deep   -> /sys/power/mem_sleep only offers s2idle; no-op.
     #   acpi_osi="!Windows 2020" -> Intel-only s2idle workaround; wrong on AMD.
@@ -63,6 +60,9 @@ in {
     #   processor.max_cstate=9   -> above the real C-state count; no-op.
     #   nordrand                 -> Zen 3-era RDRAND quirk, not applicable to Zen 5.
     #   snd_ac97_codec.power_save -> no AC97 codec on this hardware.
+    #   iwlwifi.power_save=1     -> suspected in AX210 firmware crashes on 7.3.x
+    #                               (NMI_INTERRUPT_HOST -> card falls off PCIe,
+    #                               HW_REV=0xFFFFFFFF). Removed 2026-12-11 to test.
     #
     # amd_pstate=active and amdgpu.dcdebugmask=0x10 (PSR hang fix) come from
     # nixos-hardware's framework-amd-ai-300-series module -- do not duplicate them.
