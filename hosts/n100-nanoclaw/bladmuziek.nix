@@ -30,6 +30,15 @@
     };
   };
 
+  # systemd does not restart a unit when only its EnvironmentFile's contents
+  # change, so tie the units to the encrypted files: a changed secret restarts them.
+  systemd.services.bladmuziek-api.restartTriggers = [
+    config.age.secrets."bladmuziek/api.env".file
+  ];
+  systemd.services.bladmuziek-tunnel.restartTriggers = [
+    config.age.secrets."bladmuziek/tunnel.env".file
+  ];
+
   services.bladmuziek.server = {
     enable = true;
     # Change both lines together.
