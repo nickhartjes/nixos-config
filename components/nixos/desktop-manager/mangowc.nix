@@ -37,6 +37,7 @@
       kdegraphics-thumbnailers
       ffmpegthumbs
       qtsvg
+      ark # right-click Extract/Compress in Dolphin (zip, tar, 7z, ...)
     ];
 
     # Outside Plasma there is no applications.menu, so KService finds no apps
