@@ -10,6 +10,6 @@ in {
   options.components.cli.nvtop.enable = mkEnableOption "enable nvtop";
 
   config = mkIf cfg.enable {
-    home.packages = with pkgs; [nvtopPackages.amd];
+    home.packages = with pkgs; [nvtop];
   };
 }

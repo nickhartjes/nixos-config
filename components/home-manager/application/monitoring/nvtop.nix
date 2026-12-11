@@ -10,7 +10,7 @@
 
   config = lib.mkIf config.components.application.monitoring.nvtop.enable {
     home.packages = with pkgs; [
-      nvtopPackages.amd
+      nvtop
     ];
   };
 }
