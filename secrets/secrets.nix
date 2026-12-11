@@ -232,4 +232,8 @@ in {
   # tunnel.env: TUNNEL_TOKEN for the bladmuziek-n100 tunnel (hartj.es Cloudflare account)
   "bladmuziek/tunnel.env.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
   "bladmuziek/worker.env.age".publicKeys = [framework-13 framework-13-2 wsl-t3];
+  # Android release signing key (PKCS12, alias bladmuziek) and its password, used by
+  # `just android-release` on a laptop. Losing it means players cannot install updates.
+  "bladmuziek/android-release.jks.age".publicKeys = [framework-13 framework-13-2];
+  "bladmuziek/android-release-password.age".publicKeys = [framework-13 framework-13-2];
 }
