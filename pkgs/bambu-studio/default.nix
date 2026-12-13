@@ -7,12 +7,12 @@
   fetchurl,
 }: let
   pname = "bambu-studio";
-  version = "02.09.02.62";
-  build = "20261124164959";
+  version = "02.09.02.65";
+  build = "20261208142859";
 
   src = fetchurl {
-    url = "https://github.com/bambulab/BambuStudio/releases/download/v${version}/BambuStudio_ubu24-v${version}-${build}.AppImage";
-    hash = "sha256-AanSUXnfZJXss9QCYoIysxoQz/H4mR8FKYg4Ot9oDuo=";
+    url = "https://github.com/bambulab/BambuStudio/releases/download/v${version}/BambuStudio_ubuntu24.04-v${version}-${build}.AppImage";
+    hash = "sha256-epT+1ehRFX3W7BiHenZX3W1kByhMWSc20xRFVe1bwEw=";
   };
 
   contents = appimageTools.extract {inherit pname version src;};

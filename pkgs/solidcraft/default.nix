@@ -7,11 +7,11 @@
   fetchurl,
 }: let
   pname = "solidcraft";
-  version = "0.57.0";
+  version = "0.62.0";
 
   src = fetchurl {
     url = "https://github.com/tangency-labs/solidcraft/releases/download/v${version}/solidcraft-${version}-linux-x86_64.AppImage";
-    hash = "sha256-UhmLsdnc1asTSUlRumlVLqxFKThVL66nSMYZ3TsEqFs=";
+    hash = "sha256-Oi0A0C9TP2rvZTqdlQ6LOlkNoMrFRImUoZTmKFowpjg=";
   };
 
   contents = appimageTools.extract {inherit pname version src;};

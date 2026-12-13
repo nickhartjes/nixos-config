@@ -6,11 +6,11 @@
   fetchurl,
 }: let
   pname = "orca";
-  version = "1.4.295";
+  version = "1.4.307";
 
   src = fetchurl {
     url = "https://github.com/stablyai/orca/releases/download/v${version}/orca-linux.AppImage";
-    hash = "sha256-nvrofSnWN/m9c0Ar0BTx0taaGDZZoYqvxfp2AZiJA9w=";
+    hash = "sha256-qCuI7kCoq2cDQy4Pt3GD6QS9WAZc7chJsE4LX99X10Y=";
   };
 
   contents = appimageTools.extract {inherit pname version src;};
@@ -20,11 +20,10 @@ in
 
     extraInstallCommands = ''
       install -Dm444 ${contents}/orca-ide.desktop $out/share/applications/orca.desktop
-      # Upstream claims text/markdown and CSV too; keep only its own URL scheme
-      # so it doesn't compete for the default markdown/CSV handler.
+      # Upstream dropped its text/markdown and CSV claims in 1.4.307, so the
+      # MimeType rewrite is gone; only Exec still needs fixing.
       substituteInPlace $out/share/applications/orca.desktop \
-        --replace-fail 'Exec=AppRun' 'Exec=orca' \
-        --replace-fail 'MimeType=text/markdown;text/csv;text/tab-separated-values;x-scheme-handler/orca;' 'MimeType=x-scheme-handler/orca;'
+        --replace-fail 'Exec=AppRun' 'Exec=orca'
       cp -r ${contents}/usr/share/icons $out/share/
     '';
 

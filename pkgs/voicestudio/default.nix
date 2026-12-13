@@ -9,11 +9,11 @@
   fetchurl,
 }: let
   pname = "voicestudio";
-  version = "0.5.9";
+  version = "0.5.10";
 
   src = fetchurl {
     url = "https://github.com/VoiceStudio-Labs/VoiceStudio/releases/download/v${version}/VoiceStudio-${version}-linux-x64.AppImage";
-    hash = "sha256-kqZfcXcMCqg3nP92g3sDf1u0oCJPCVCebUaxPo8tJWc=";
+    hash = "sha256-8zyRGy/3W/71vTKXAs2KMGWTr7QTnaJYDjrfqnWHwmU=";
   };
 
   contents = appimageTools.extract {inherit pname version src;};
