@@ -11,10 +11,127 @@ default:
 deploy SYSTEM *ARGS:
     #!/usr/bin/env bash
     set -euo pipefail
+    if [ "{{SYSTEM}}" = "$(hostname)" ] && [[ " {{ARGS}} " != *" --target-host "* ]]; then
+        exec nixos-rebuild switch --flake .#{{SYSTEM}} --elevate=sudo {{ARGS}}
+    fi
     eval "$(SSH_ASKPASS="$(command -v ssh-askpass-session)" SSH_ASKPASS_REQUIRE=force ssh-agent -s)" >/dev/null
     trap 'ssh-agent -k >/dev/null' EXIT
     ssh-add -q -c ~/.ssh/id_ed25519
     NIX_SSHOPTS="-o ForwardAgent=yes -o AddKeysToAgent=no" nixos-rebuild switch --flake .#{{SYSTEM}} --target-host {{SYSTEM}} --elevate=sudo {{ARGS}}
+
+# Deploy every host defined in hosts/registry.nix.
+# Remote servers deploy first, then other remote hosts, then the local machine
+# so a local switch never interrupts in-flight SSH deploys. Unreachable hosts
+# (e.g. wsl-t3 when Windows is off, or macbook-utm when stopped) are skipped
+# and reported in the summary.
+deploy-all *ARGS:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    local_host="$(hostname)"
+    local_system="$(uname -m)-linux"
+    orig_ssh_auth_sock="${SSH_AUTH_SOCK:-}"
+
+    # Read host, kind, and system from hosts/registry.nix without forcing
+    # NixOS module evaluation.
+    mapfile -t entries < <(
+        nix eval --impure --raw --expr '
+            let
+                r = import ./hosts/registry.nix { inputs = {}; };
+                names = builtins.attrNames r;
+            in
+                builtins.concatStringsSep "\n" (
+                    builtins.map (n: "${n}\t${r.${n}.kind}\t${r.${n}.system}") names
+                )
+        '
+    )
+
+    servers=()
+    remotes=()
+    locals=()
+    for entry in "${entries[@]}"; do
+        IFS=$'\t' read -r host kind system <<< "$entry"
+        if [ "$host" = "$local_host" ]; then
+            locals+=("$host"$'\t'"$system")
+        elif [ "$kind" = "server" ]; then
+            servers+=("$host"$'\t'"$system")
+        else
+            remotes+=("$host"$'\t'"$system")
+        fi
+    done
+
+    # Probe remote reachability silently with the everyday agent before
+    # starting the confirm-on-use deploy agent.
+    can_probe=0
+    if [ -n "$orig_ssh_auth_sock" ] && SSH_AUTH_SOCK="$orig_ssh_auth_sock" ssh-add -l >/dev/null 2>&1; then
+        can_probe=1
+    fi
+
+    remote_targets=()
+    unreachable=()
+    for entry in "${servers[@]}" "${remotes[@]}"; do
+        IFS=$'\t' read -r host system <<< "$entry"
+        if [ "$can_probe" -eq 1 ] && ! SSH_AUTH_SOCK="$orig_ssh_auth_sock" ssh -o ConnectTimeout=5 -o BatchMode=yes -o ForwardAgent=no "nh@${host}" true >/dev/null 2>&1; then
+            echo "==> Skipping ${host} (unreachable)"
+            unreachable+=("$host")
+            continue
+        fi
+        remote_targets+=("$entry")
+    done
+
+    succeeded=()
+    failed=()
+
+    if [ "${#remote_targets[@]}" -gt 0 ]; then
+        eval "$(SSH_ASKPASS="$(command -v ssh-askpass-session)" SSH_ASKPASS_REQUIRE=force ssh-agent -s)" >/dev/null
+        trap 'ssh-agent -k >/dev/null' EXIT
+        ssh-add -q -c ~/.ssh/id_ed25519
+
+        for entry in "${remote_targets[@]}"; do
+            IFS=$'\t' read -r host system <<< "$entry"
+            echo "==> Deploying ${host} (${system})"
+            cmd=(
+                nixos-rebuild switch
+                --flake ".#${host}"
+                --target-host "nh@${host}"
+                --elevate=sudo
+            )
+            if [ "$system" != "$local_system" ]; then
+                cmd+=(--build-host "nh@${host}")
+            fi
+            # macbook-utm does not enable security.pam.sshAgentAuth yet.
+            if [ "$host" = "macbook-utm" ]; then
+                cmd+=(--ask-sudo-password)
+            fi
+            if NIX_SSHOPTS="-o ForwardAgent=yes -o AddKeysToAgent=no -o ConnectTimeout=10" "${cmd[@]}" {{ARGS}}; then
+                succeeded+=("$host")
+            else
+                echo "==> Failed: ${host}" >&2
+                failed+=("$host")
+            fi
+        done
+    fi
+
+    for entry in "${locals[@]}"; do
+        IFS=$'\t' read -r host system <<< "$entry"
+        echo "==> Deploying ${host} locally (${system})"
+        if nixos-rebuild switch --flake ".#${host}" --elevate=sudo {{ARGS}}; then
+            succeeded+=("$host")
+        else
+            echo "==> Failed: ${host}" >&2
+            failed+=("$host")
+        fi
+    done
+
+    echo ""
+    echo "=== Deploy summary ==="
+    echo "Succeeded (${#succeeded[@]}): ${succeeded[*]:-none}"
+    echo "Unreachable (${#unreachable[@]}): ${unreachable[*]:-none}"
+    echo "Failed (${#failed[@]}): ${failed[*]:-none}"
+
+    if [ "${#failed[@]}" -gt 0 ]; then
+        exit 1
+    fi
 
 # Deploy with a sudo password prompt, for hosts without sshAgentAuth yet
 deploy-password SYSTEM:

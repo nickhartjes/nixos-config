@@ -14,7 +14,7 @@ Virtualization": the QEMU backend is the one with GPU acceleration.
 - Boot ISO: NixOS minimal **aarch64** ISO (nixos.org/download)
 - Memory: 8 GB minimum (16 GB is nicer: the installer builds in this VM)
 - CPU: 4+ cores
-- Disk: 100 GB+
+- Disk: 100 GB minimum (the installed system is ~60 GB; 64 GB ran out of space)
 - After creation, in Settings:
   - Display: `virtio-gpu-gl-pci` (GPU accelerated)
   - Network: **Bridged** for the install, so this laptop can SSH to it.
@@ -58,6 +58,24 @@ just install-macbook-utm <ip>
 
 This wipes `/dev/vda`. The VM builds the system itself (expect a long first
 build: nodejs, specdeck, DMS, terraform compile from source).
+
+Keep the Mac awake for the whole install (`caffeinate -d`): when it sleeps,
+UTM pauses the VM and nixos-anywhere drops the connection.
+
+If a build fails with `no space left on device` in `/build`, the installer's
+16 GB tmpfs filled up. Run the phases separately and point the daemon's
+build dir at the target disk in between:
+
+```sh
+nix run nixpkgs#nixos-anywhere -- --phases disko  --build-on remote --extra-files ~/.local/state/macbook-utm-extra --flake .#macbook-utm root@<ip>
+ssh root@<ip> 'mkdir -p -m 1777 /mnt/build-tmp && mkdir -p /run/systemd/system/nix-daemon.service.d && printf "[Service]\nEnvironment=TMPDIR=/mnt/build-tmp\n" > /run/systemd/system/nix-daemon.service.d/tmpdir.conf && systemctl daemon-reload && systemctl restart nix-daemon'
+nix run nixpkgs#nixos-anywhere -- --phases install --build-on remote --extra-files ~/.local/state/macbook-utm-extra --flake .#macbook-utm root@<ip>
+ssh root@<ip> rm -rf /mnt/build-tmp
+```
+
+A failed or interrupted `install` phase can be re-run on its own; it reuses
+what is already built in `/mnt`. Without `reboot` in `--phases` it also leaves
+the VM up for the password step below.
 
 Before the first reboot, set nh's password (the repo has none):
 
