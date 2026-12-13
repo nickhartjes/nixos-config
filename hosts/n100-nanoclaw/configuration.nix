@@ -332,8 +332,9 @@ in {
   # localhost-bound apps, so the firewall stays SSH-only. Serve config lives in
   # tailscaled's state; this re-applies it so a reinstall or reset restores it.
   # Nod's NOD_PUBLIC_URL (~/nod/deployment/self-host/.env) must match :443.
+  # Rakazo's WEB_ORIGIN/BETTER_AUTH_URL/API_URL (~/rakazo/.env) must match :9443.
   systemd.services.tailscale-serve = {
-    description = "Publish Nod and n8n on the tailnet via tailscale serve";
+    description = "Publish Nod, n8n and Rakazo on the tailnet via tailscale serve";
     after = ["tailscaled.service" "network-online.target"];
     wants = ["tailscaled.service" "network-online.target"];
     wantedBy = ["multi-user.target"];
@@ -354,6 +355,7 @@ in {
       done
       tailscale serve --bg --https=443 http://127.0.0.1:4310   # Nod
       tailscale serve --bg --https=8443 http://127.0.0.1:5678  # n8n
+      tailscale serve --bg --https=9443 http://127.0.0.1:5173  # Rakazo (rakazo.nix)
     '';
   };
 

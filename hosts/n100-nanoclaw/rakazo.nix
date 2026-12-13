@@ -1,0 +1,48 @@
+{
+  config,
+  pkgs,
+  ...
+}: {
+  # ---- Rakazo (self-hosted persistent AI bots), next to Nod.
+  # The app itself is NOT managed here: it runs from upstream's published
+  # images via Docker Compose in ~/rakazo as nh (like Nod in ~/nod), pinned
+  # with RAKAZO_IMAGE_TAG in ~/rakazo/.env. This module only provides the
+  # root-owned pieces that compose stack needs:
+  #   1. the restricted-egress firewall for bot computers (below), and
+  #   2. tailnet HTTPS on :9443 (see tailscale-serve in configuration.nix).
+  #
+  # Bot computers are sibling containers on rakazo-c* bridges. Without these
+  # rules (SANDBOX_COMPUTER_EGRESS=open) a bot can reach the host, the LAN and
+  # everything on docker0 - OneCLI's credential vault and both Postgres
+  # instances listen on 172.17.0.1. With them, computers keep public-internet
+  # egress only. ~/rakazo/.env must say SANDBOX_COMPUTER_EGRESS=restricted.
+  #
+  # Upstream's script installs itself to /usr/local/sbin plus a hand-written
+  # unit, which NixOS would not keep. Here the script is vendored (pinned to
+  # the Rakazo release in .env, currently v0.28.1) and only its idempotent
+  # `--apply` mode runs. Re-vendor it from infra/compose/ when bumping Rakazo:
+  #   curl -fsSLo hosts/n100-nanoclaw/rakazo-restrict-computer-egress.sh \
+  #     https://raw.githubusercontent.com/elie222/rakazo/<tag>/infra/compose/restrict-computer-egress.sh
+  #
+  # Rules go into INPUT and DOCKER-USER, which the NixOS firewall (nixos-fw
+  # chains only) does not flush. partOf/wantedBy docker re-applies them
+  # whenever dockerd (re)starts.
+  systemd.services.rakazo-computer-egress = {
+    description = "Restrict Rakazo bot-computer egress (rakazo-c* bridges)";
+    after = ["docker.service" "firewall.service"];
+    wants = ["docker.service"];
+    partOf = ["docker.service"];
+    wantedBy = ["multi-user.target" "docker.service"];
+    path = [
+      # Same iptables (nft shim) the NixOS firewall and dockerd use.
+      config.networking.firewall.package
+      pkgs.coreutils
+      pkgs.gawk
+    ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "${pkgs.bash}/bin/bash ${./rakazo-restrict-computer-egress.sh} --apply";
+    };
+  };
+}
