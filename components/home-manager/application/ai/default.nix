@@ -12,5 +12,6 @@
     ./t3code.nix
     ./thinkrail.nix
     ./specdeck.nix
+    ./rakazo.nix
   ];
 }

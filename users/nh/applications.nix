@@ -25,6 +25,7 @@
       t3code.enable = true;
       thinkrail.enable = false;
       specdeck.enable = true;
+      rakazo.enable = true;
     };
     communication = {
       slack.enable = true;
