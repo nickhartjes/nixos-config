@@ -27,37 +27,38 @@ in {
       # HM ships these as a personal plugin under ~/.claude/skills/ rather than
       # touching ~/.claude.json or settings.json, both of which Claude Code
       # rewrites at runtime. Tools show up as mcp__plugin_hm_<server>__<tool>.
-      mcpServers = {
-        # Live lookups of NixOS / home-manager options and packages, so option
-        # names get checked instead of guessed. Pinned via nixpkgs rather than
-        # `nix run github:utensils/mcp-nixos`, which would re-resolve on start.
-        nixos = {
-          type = "stdio";
-          command = lib.getExe pkgs.mcp-nixos;
+      mcpServers =
+        {
+          # Live lookups of NixOS / home-manager options and packages, so option
+          # names get checked instead of guessed. Pinned via nixpkgs rather than
+          # `nix run github:utensils/mcp-nixos`, which would re-resolve on start.
+          nixos = {
+            type = "stdio";
+            command = lib.getExe pkgs.mcp-nixos;
+          };
+        }
+        // lib.optionalAttrs config.programs.chromium.enable {
+          # Google's Chrome DevTools MCP: browser automation plus console,
+          # network, performance traces. Not in nixpkgs, so fetched by npx, but
+          # pinned (never @latest) and run with Nix's node rather than mise's.
+          # It looks for Chrome under /opt/google, which NixOS lacks, so point it
+          # at HM's Chromium. It uses its own profile in
+          # ~/.cache/chrome-devtools-mcp, not the everyday Chromium profile.
+          # Usage statistics and CrUX lookups (which send traced page URLs,
+          # localhost included, to Google) are on by default; opted out here.
+          chrome-devtools = {
+            type = "stdio";
+            command = "${pkgs.nodejs}/bin/npx";
+            args = [
+              "-y"
+              "chrome-devtools-mcp@1.15.0"
+              "--executablePath"
+              (lib.getExe config.programs.chromium.package)
+              "--no-usage-statistics"
+              "--no-performance-crux"
+            ];
+          };
         };
-      }
-      // lib.optionalAttrs config.programs.chromium.enable {
-        # Google's Chrome DevTools MCP: browser automation plus console,
-        # network, performance traces. Not in nixpkgs, so fetched by npx, but
-        # pinned (never @latest) and run with Nix's node rather than mise's.
-        # It looks for Chrome under /opt/google, which NixOS lacks, so point it
-        # at HM's Chromium. It uses its own profile in
-        # ~/.cache/chrome-devtools-mcp, not the everyday Chromium profile.
-        # Usage statistics and CrUX lookups (which send traced page URLs,
-        # localhost included, to Google) are on by default; opted out here.
-        chrome-devtools = {
-          type = "stdio";
-          command = "${pkgs.nodejs}/bin/npx";
-          args = [
-            "-y"
-            "chrome-devtools-mcp@1.15.0"
-            "--executablePath"
-            (lib.getExe config.programs.chromium.package)
-            "--no-usage-statistics"
-            "--no-performance-crux"
-          ];
-        };
-      };
 
       # Linked individually rather than installing either repo as a plugin:
       # juspay's plugin would register a second `nixos` MCP server, and most of
