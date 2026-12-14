@@ -16,6 +16,14 @@
     # loadavg, hwmon, pressure, ...): failed/active systemd units, and process
     # and thread counts.
     enabledCollectors = ["systemd" "processes"];
+    # node_exporter's default exclusions, plus the mounts WSL injects on wsl-t3:
+    # the read-only kernel-headers image (always 100% full, a false alarm on the
+    # Hosts dashboard), the driver share, WSLg's internals and /init. The
+    # Windows drive (/mnt/c) stays. The flags land verbatim in ExecStart, where
+    # systemd would expand a bare `$`: `$$` passes a literal one.
+    extraFlags = [
+      "--collector.filesystem.mount-points-exclude=^/(dev|proc|run/credentials/.+|sys|var/lib/docker/.+|var/lib/containers/storage/.+|usr/src/linux-headers-[^/]+|usr/lib/wsl/.+|mnt/wslg|mnt/wsl|init)($$|/)"
+    ];
   };
 
   networking.firewall.interfaces.tailscale0.allowedTCPPorts = [9100];
