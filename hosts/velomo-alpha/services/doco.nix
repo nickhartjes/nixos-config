@@ -33,7 +33,9 @@ in {
   virtualisation.oci-containers.backend = "docker";
 
   virtualisation.oci-containers.containers.doco-cd = {
-    image = "ghcr.io/kimdre/doco-cd:0.89.1";
+    # Upgrading across v0.120 moves each repo to per-commit artifact dirs (/data/<host>/<repo>/artifacts/<sha>):
+    # a compose file must not bind-mount writable data by relative path (see the scraper repo's beszel stack).
+    image = "ghcr.io/kimdre/doco-cd:0.141.0";
     autoStart = true;
     extraOptions = ["--init"];
 
@@ -43,6 +45,11 @@ in {
       TZ = "Europe/Amsterdam";
       LOG_LEVEL = "info";
       GIT_ACCESS_TOKEN_FILE = "/run/doco/git-token";
+      # Since v0.130 doco-cd sends the global token only to the hosts listed here, and refuses to start while a global
+      # token is set without it. All https:// polls are on github.com.
+      GIT_AUTH_DOMAINS = ''
+        - domains: [github.com]
+      '';
       # For git@github.com: polls. The token (a Dealdodo-scoped PAT) still serves the https:// ones. doco-cd picks the
       # method by URL and trusts the host key on first use (its own known_hosts in the container's tmp dir).
       SSH_PRIVATE_KEY_FILE = "/run/doco/ssh-key";
