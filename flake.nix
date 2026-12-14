@@ -230,7 +230,11 @@
             inherit inputs outputs;
             hostMeta = builtins.removeAttrs host ["modules"];
           };
-          modules = host.modules ++ [agenix.nixosModules.default];
+          modules =
+            host.modules
+            ++ [agenix.nixosModules.default]
+            # Servers only: the observability stack has no use for desktops.
+            ++ nixpkgs.lib.optional (host.kind == "server") ./hosts/node-exporter.nix;
         })
       registry;
   };

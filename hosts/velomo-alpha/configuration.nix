@@ -156,6 +156,14 @@
     interfaces.tailscale0.allowedTCPPorts = [3300];
     # Docker-published ports bypass this firewall (DNAT runs first). The
     # docker component binds them to 127.0.0.1 unless a mapping names an IP.
+
+    # node_exporter (hosts/node-exporter.nix) for the obs-alloy container: it
+    # sits on a compose bridge (br-*), which is deliberately not trusted, so
+    # open just :9100 from those bridges. -I so it lands before nixos-fw's
+    # final refuse rule.
+    extraCommands = ''
+      ip46tables -I nixos-fw -i br+ -p tcp --dport 9100 -j nixos-fw-accept
+    '';
   };
 
   # ---- stateVersion: pin to the release the host was first installed against ----
