@@ -234,7 +234,7 @@
             host.modules
             ++ [agenix.nixosModules.default]
             # Servers only: the observability stack has no use for desktops.
-            ++ nixpkgs.lib.optional (host.kind == "server") ./hosts/node-exporter.nix;
+            ++ nixpkgs.lib.optionals (host.kind == "server") [./hosts/node-exporter.nix ./hosts/beszel-agent.nix];
         })
       registry;
   };
