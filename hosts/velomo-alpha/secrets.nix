@@ -141,13 +141,6 @@
       owner = "root";
       mode = "400";
     };
-    # Cloudflare purge-only token for velomo-rebuild's cutover scripts (deploy/cutover), run as root on
-    # the host; read from /run/agenix/velomo-alpha/cloudflare-purge-token (targets/production.env).
-    "velomo-alpha/cloudflare-purge-token" = {
-      file = ../../secrets/velomo-alpha/cloudflare-purge-token.age;
-      owner = "root";
-      mode = "400";
-    };
     # The new catalog's database passwords, sourced as root when velomo-rebuild's role scripts run
     # (docs/shadow-run.md, step 2). No stack reads it.
     "velomo-alpha/catalog-db-roles.env" = {
