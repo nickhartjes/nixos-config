@@ -5,9 +5,9 @@
   ...
 }: let
   # The tunnel only exists once its token secret has been created
-  # (`agenix -e n100-nanoclaw/site-tunnel.env.age`, contents: TUNNEL_TOKEN=<token>).
+  # (`agenix -e homelab-n100-02/site-tunnel.env.age`, contents: TUNNEL_TOKEN=<token>).
   # Until then this module serves the site on localhost only.
-  tunnelSecret = ../../secrets/n100-nanoclaw/site-tunnel.env.age;
+  tunnelSecret = ../../secrets/homelab-n100-02/site-tunnel.env.age;
   tunnelReady = builtins.pathExists tunnelSecret;
 in {
   # ---- A static site, published through a Cloudflare Tunnel.
@@ -54,7 +54,7 @@ in {
   };
 
   age.secrets = lib.mkIf tunnelReady {
-    "n100-nanoclaw/site-tunnel.env" = {
+    "homelab-n100-02/site-tunnel.env" = {
       file = tunnelSecret;
       owner = "root";
       mode = "400";
@@ -69,7 +69,7 @@ in {
     serviceConfig = {
       # TUNNEL_TOKEN comes from the env file; cloudflared reads it for `tunnel run`.
       ExecStart = "${pkgs.cloudflared}/bin/cloudflared tunnel --no-autoupdate run";
-      EnvironmentFile = config.age.secrets."n100-nanoclaw/site-tunnel.env".path;
+      EnvironmentFile = config.age.secrets."homelab-n100-02/site-tunnel.env".path;
       DynamicUser = true;
       Restart = "always";
       RestartSec = "10s";

@@ -149,7 +149,7 @@
   # ---- Firewall ----
   networking.firewall = {
     enable = true;
-    # tailscale0 is not trusted: every tailnet node (n100-nanoclaw included)
+    # tailscale0 is not trusted: every tailnet node (homelab-n100-02 included)
     # gets only the ports listed here. 22 is open on all interfaces.
     allowedTCPPorts = [22];
     # 3300: Grafana, bound to the tailnet IP only.

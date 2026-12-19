@@ -80,7 +80,7 @@ in {
   };
 
   # Headless N100: Docker + nanoclaw (Telegram-fronted agent host).
-  n100-nanoclaw = {
+  homelab-n100-02 = {
     system = "x86_64-linux";
     kind = "server";
     site = "homelab";
@@ -88,7 +88,7 @@ in {
     ramGB = null; # 12 or 16, to be checked
     roles = ["nanoclaw" "bladmuziek" "traders" "n8n" "static-site"];
     modules = [
-      ./n100-nanoclaw
+      ./homelab-n100-02
       disko.nixosModules.disko
       inputs.traders.nixosModules.traders
       inputs.bladmuziek.nixosModules.server

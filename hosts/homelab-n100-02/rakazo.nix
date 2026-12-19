@@ -21,7 +21,7 @@
   # unit, which NixOS would not keep. Here the script is vendored (pinned to
   # the Rakazo release in .env, currently v0.28.1) and only its idempotent
   # `--apply` mode runs. Re-vendor it from infra/compose/ when bumping Rakazo:
-  #   curl -fsSLo hosts/n100-nanoclaw/rakazo-restrict-computer-egress.sh \
+  #   curl -fsSLo hosts/homelab-n100-02/rakazo-restrict-computer-egress.sh \
   #     https://raw.githubusercontent.com/elie222/rakazo/<tag>/infra/compose/restrict-computer-egress.sh
   #
   # Rules go into INPUT and DOCKER-USER, which the NixOS firewall (nixos-fw

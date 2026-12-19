@@ -7,7 +7,7 @@
 }: let
   # Hetzner Cloud VM (2 vCPU, 4 GB) in fsn1. Runs SpecDeck's sharing service:
   # the TURN relay (coturn, below) and the server behind a Cloudflare tunnel
-  # (specdeck.nix). It moved here from n100-nanoclaw, which sits behind
+  # (specdeck.nix). It moved here from homelab-n100-02, which sits behind
   # DELTA's CGNAT. turn.hartj.es points here (DNS only).
   publicIp = "2.31.128.103";
   publicIp6 = "2a01:4f8:c17:4b8d::1";
@@ -22,7 +22,7 @@ in {
   boot.loader.grub.enable = true;
   boot.loader.grub.configurationLimit = 5;
 
-  # ---- Nix daemon (same shape as n100-nanoclaw)
+  # ---- Nix daemon (same shape as homelab-n100-02)
   nix = let
     flakeInputs = lib.filterAttrs (_: lib.isType "flake") inputs;
   in {
@@ -58,7 +58,7 @@ in {
     routes = [{Gateway = "fe80::1";}];
   };
 
-  # ---- Tailscale, inlined for the same reasons as n100-nanoclaw. Join once
+  # ---- Tailscale, inlined for the same reasons as homelab-n100-02. Join once
   # by hand with `sudo tailscale up`; `just deploy hetzner-specdeck` reaches
   # the host by its tailnet name after that.
   services.tailscale = {
@@ -76,7 +76,7 @@ in {
     };
   };
 
-  # sudo authenticates against the forwarded SSH agent, as on n100-nanoclaw.
+  # sudo authenticates against the forwarded SSH agent, as on homelab-n100-02.
   security.pam.sshAgentAuth.enable = true;
 
   users.users.nh = {
