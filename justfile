@@ -221,3 +221,12 @@ install-hetzner-specdeck IP EXTRA="/home/nh/.local/state/hetzner-specdeck-extra"
         --extra-files {{EXTRA}} \
         --flake .#hetzner-specdeck \
         root@{{IP}}
+
+# Same for the Fietshub staging N100 at home. Boot the NixOS live ISO, make
+# root reachable over SSH (docs in hosts/homelab-n100-01/default.nix), then:
+# just install-homelab-n100-01 10.0.x.y
+install-homelab-n100-01 IP EXTRA="/home/nh/.local/state/homelab-n100-01-extra":
+    nix run nixpkgs#nixos-anywhere -- \
+        --extra-files {{EXTRA}} \
+        --flake .#homelab-n100-01 \
+        root@{{IP}}

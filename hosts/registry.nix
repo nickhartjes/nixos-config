@@ -1,7 +1,7 @@
 # Single source of truth for every NixOS host in this flake.
 #
 # Naming convention for servers: <site>-<platform>-<nn>
-#   site      where it runs: home | hz (Hetzner)
+#   site      where it runs: homelab | hz (Hetzner)
 #   platform  what it runs on: n100 | um773 | wsl | cloud
 #   nn        two digits, never reused (a replacement box gets the next number)
 # Roles (what a host runs) stay out of the hostname; they live in `roles` below
@@ -11,7 +11,7 @@
 # Fields:
 #   system   nixpkgs system string
 #   kind     server | personal
-#   site     home | hz | mobile
+#   site     homelab | hz | mobile
 #   platform hardware / hypervisor the host runs on
 #   ramGB    installed RAM (null = unknown); use it to decide where heavy roles go
 #   roles    what the host currently runs (documentation; not read by modules)
@@ -69,7 +69,7 @@ in {
   velomo-alpha = {
     system = "x86_64-linux";
     kind = "server";
-    site = "home";
+    site = "homelab";
     platform = "um773";
     ramGB = null;
     roles = ["doco-cd" "zot-registry" "beszel" "scraper-app" "github-runner" "observability"];
@@ -83,7 +83,7 @@ in {
   n100-nanoclaw = {
     system = "x86_64-linux";
     kind = "server";
-    site = "home";
+    site = "homelab";
     platform = "n100";
     ramGB = null; # 12 or 16, to be checked
     roles = ["nanoclaw" "bladmuziek" "traders" "n8n" "static-site"];
@@ -100,7 +100,7 @@ in {
   wsl-t3 = {
     system = "x86_64-linux";
     kind = "server";
-    site = "home";
+    site = "homelab";
     platform = "wsl";
     ramGB = null;
     roles = ["github-runner" "bladmuziek-worker"];
@@ -125,6 +125,21 @@ in {
       ./hetzner-specdeck
       disko.nixosModules.disko
       inputs.ja-instituut.nixosModules.default
+    ];
+  };
+
+  # N100 at home on its own VLAN: Fietshub staging (cycling-hub, change
+  # staging-environment). First host named by the <site>-<platform>-<nn> scheme.
+  homelab-n100-01 = {
+    system = "x86_64-linux";
+    kind = "server";
+    site = "homelab";
+    platform = "n100";
+    ramGB = 16;
+    roles = ["fietshub-staging"];
+    modules = [
+      ./homelab-n100-01
+      disko.nixosModules.disko
     ];
   };
 }
