@@ -1,6 +1,6 @@
 # Rakazo desktop app (https://github.com/elie222/rakazo), packaged from the
 # upstream Electron AppImage. Used as a client for the self-hosted server on
-# n100-nanoclaw (Existing instance -> https://n100-nanoclaw.barking-morpho.ts.net:9443).
+# homelab-n100-02 (Existing instance -> https://homelab-n100-02.barking-morpho.ts.net:9443).
 # Keep the version equal to the server's RAKAZO_IMAGE_TAG (~/rakazo/.env there):
 # the in-app updater cannot replace a store path, so this pin is the version.
 # Bump: `nix store prefetch-file <AppImage url>` for the new hash.

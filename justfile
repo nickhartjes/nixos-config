@@ -197,11 +197,11 @@ clean-install HOSTNAME:
 # Install a host remotely with nixos-anywhere. EXTRA is a directory mirroring
 # the target's filesystem root; seeding /etc/ssh/ssh_host_ed25519_key there lets
 # agenix decrypt on the very first boot, avoiding an install-then-rekey pass.
-# Usage: just install-nanoclaw 10.0.60.51
-install-nanoclaw IP EXTRA="/home/nh/.local/state/n100-nanoclaw-extra":
+# Usage: just install-homelab-n100-02 10.0.60.51
+install-homelab-n100-02 IP EXTRA="/home/nh/.local/state/homelab-n100-02-extra":
     nix run nixpkgs#nixos-anywhere -- \
         --extra-files {{EXTRA}} \
-        --flake .#n100-nanoclaw \
+        --flake .#homelab-n100-02 \
         root@{{IP}}
 
 # NixOS desktop VM in UTM on the MacBook (aarch64). This machine can't build

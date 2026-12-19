@@ -88,7 +88,7 @@ in {
   };
 
   # ---- Identity
-  networking.hostName = "n100-nanoclaw";
+  networking.hostName = "homelab-n100-02";
   time.timeZone = "Europe/Amsterdam";
   i18n.defaultLocale = "en_US.UTF-8";
 
@@ -279,7 +279,7 @@ in {
   # see the traders repo docs/deploy.md.
   services.traders = {
     enable = true;
-    environmentFile = config.age.secrets."n100-nanoclaw/traders-telegram.env".path;
+    environmentFile = config.age.secrets."homelab-n100-02/traders-telegram.env".path;
     timer = true;
     # Nightly 03:15: age-encrypted db + reports, rotated, force-pushed as one commit
     # to the backups branch of the private data repo.
@@ -297,9 +297,9 @@ in {
   # Official image rather than services.n8n: n8n is unfree (Sustainable Use),
   # so Hydra never caches it and every bump would be a long local pnpm build.
   # Bound to localhost like Nod and published on the tailnet by
-  # tailscale-serve below: https://n100-nanoclaw.barking-morpho.ts.net:8443.
+  # tailscale-serve below: https://homelab-n100-02.barking-morpho.ts.net:8443.
   # Webhooks work from tailnet nodes only; internet callers would need Funnel.
-  # Bump: pick a tag from `stable`, then `just deploy n100-nanoclaw`.
+  # Bump: pick a tag from `stable`, then `just deploy homelab-n100-02`.
   virtualisation.oci-containers = {
     backend = "docker"; # docker already runs here for Nod; default is podman
     containers.n8n = {
@@ -318,10 +318,10 @@ in {
         N8N_RUNNERS_ENABLED = "true";
         # Served over HTTPS by tailscale serve; n8n builds editor/webhook URLs
         # and its secure session cookie from these.
-        N8N_HOST = "n100-nanoclaw.barking-morpho.ts.net";
+        N8N_HOST = "homelab-n100-02.barking-morpho.ts.net";
         N8N_PROTOCOL = "https";
-        N8N_EDITOR_BASE_URL = "https://n100-nanoclaw.barking-morpho.ts.net:8443/";
-        WEBHOOK_URL = "https://n100-nanoclaw.barking-morpho.ts.net:8443/";
+        N8N_EDITOR_BASE_URL = "https://homelab-n100-02.barking-morpho.ts.net:8443/";
+        WEBHOOK_URL = "https://homelab-n100-02.barking-morpho.ts.net:8443/";
         N8N_PROXY_HOPS = "1";
       };
     };

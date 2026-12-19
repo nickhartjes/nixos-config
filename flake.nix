@@ -42,7 +42,7 @@
     };
 
     # Bladmuziek: package and NixOS modules from the repo's deploy/ flake. Server on
-    # n100-nanoclaw, OMR worker on wsl-t3. No `follows`: the flake pins its own nixpkgs
+    # homelab-n100-02, OMR worker on wsl-t3. No `follows`: the flake pins its own nixpkgs
     # (PostgreSQL 19, Garage 2). `nix flake update bladmuziek` picks up a new release.
     bladmuziek.url = "git+ssh://git@github.com/nickhartjes/cresendo-bladmuziek?dir=deploy";
 
