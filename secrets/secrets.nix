@@ -3,6 +3,7 @@ let
   framework-13 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPh1wLUOuMwH9tCGCRnEJ4lPqex1Ss2aaag6TKc/3hlD nick@hartj.es";
   framework-13-2 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILLBdQCyD8xsKKy5UIUfKS7l+Fl5RQ9yIMR3wGOfL90+ nick@hartj.es";
   velomo-alpha = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFeRh4DdyxTgGmDYgAaYY8yT5M0MSbRz1yGPi4P/jzWS root@velomo-alpha";
+  homelab-n100-01 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICEBZP0oSAqybarQjln6IZI9YsThTavLOK9V9qiim+K9 root@homelab-n100-01";
   hetzner-specdeck = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKSsHyxdNXSokBK5Z5cp1CfGVetfKcjl/L61va3dIs5O root@hetzner-specdeck";
   n100-nanoclaw = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDtWggZjgd5P93BkTrNUwaeyattrF4ZUgRvHC36fJNOF root@n100-nanoclaw";
   # WSL host (desktop): its SSH host key decrypts at activation (hosts/wsl-t3).
@@ -25,6 +26,7 @@ let
   velomoSystems = [velomo-alpha];
   nanoclawSystems = [n100-nanoclaw];
   specdeckSystems = [hetzner-specdeck];
+  stagingSystems = [homelab-n100-01];
 in {
   # Grafana service-account token (export GRAFANA_SA_TOKEN=...) for the Velomo
   # prod observability stack's MCP. Decrypted on framework-13 to nh's home so
@@ -214,6 +216,13 @@ in {
   # environment file from deploy/README.md (2) in the ja-instituut repo.
   "ja-instituut/ghcr-token.age".publicKeys = [framework-13 framework-13-2] ++ specdeckSystems;
   "ja-instituut/staging-env.age".publicKeys = [framework-13 framework-13-2] ++ specdeckSystems;
+
+  # homelab-n100-01 (Fietshub staging). Reusable, pre-approved Tailscale auth key
+  # tagged tag:fietshub-staging; the host joins the tailnet by itself with it.
+  "homelab-n100-01/tailscale-authkey.age".publicKeys = [framework-13 framework-13-2] ++ stagingSystems;
+  # Wi-Fi fallback (SSID IoT, WPA2) for wpa_supplicant's secretsFile. Contents:
+  # iot_psk=<passphrase>
+  "homelab-n100-01/wifi.env.age".publicKeys = [framework-13 framework-13-2] ++ stagingSystems;
 
   # Bladmuziek (github.com/nickhartjes/cresendo-bladmuziek, deploy/README.md).
   # Server on n100-nanoclaw (hosts/n100-nanoclaw/bladmuziek.nix):
