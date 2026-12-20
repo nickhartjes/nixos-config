@@ -140,6 +140,7 @@ in {
     modules = [
       ./homelab-n100-01
       disko.nixosModules.disko
+      inputs.cycling-hub.nixosModules.fietshub-staging
     ];
   };
 }

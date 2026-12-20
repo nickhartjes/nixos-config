@@ -283,6 +283,22 @@
         "type": "github"
       }
     },
+    "cycling-hub": {
+      "locked": {
+        "lastModified": 1797762721,
+        "narHash": "sha256-8k6I19iDAcVBO/FUs3KtjfaJdwYtH1bJBlnOzoXU0uA=",
+        "ref": "main",
+        "rev": "cca6cffe54af25225c035613fd18f4e1be9a4916",
+        "revCount": 169,
+        "type": "git",
+        "url": "ssh://git@github.com/nickhartjes/cycling-hub"
+      },
+      "original": {
+        "ref": "main",
+        "type": "git",
+        "url": "ssh://git@github.com/nickhartjes/cycling-hub"
+      }
+    },
     "dank-greeter": {
       "inputs": {
         "dank-qml-common": "dank-qml-common",
@@ -1198,6 +1214,7 @@
         "artcraft": "artcraft",
         "bladmuziek": "bladmuziek",
         "caelestia-shell": "caelestia-shell",
+        "cycling-hub": "cycling-hub",
         "dank-greeter": "dank-greeter",
         "dgop": "dgop",
         "disko": "disko",

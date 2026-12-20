@@ -41,6 +41,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Fietshub staging: the NixOS module from cycling-hub (private; builders need SSH
+    # access), on homelab-n100-01. No flake inputs of its own: it uses this nixpkgs.
+    # `nix flake update cycling-hub` picks up module changes; the app deploys by itself.
+    cycling-hub.url = "git+ssh://git@github.com/nickhartjes/cycling-hub?ref=main";
+
     # Bladmuziek: package and NixOS modules from the repo's deploy/ flake. Server on
     # homelab-n100-02, OMR worker on wsl-t3. No `follows`: the flake pins its own nixpkgs
     # (PostgreSQL 19, Garage 2). `nix flake update bladmuziek` picks up a new release.

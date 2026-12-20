@@ -222,11 +222,26 @@ in {
   "ja-instituut/staging-env.age".publicKeys = [framework-13 framework-13-2] ++ specdeckSystems;
 
   # homelab-n100-01 (Fietshub staging). Reusable, pre-approved Tailscale auth key
-  # tagged tag:fietshub-staging; the host joins the tailnet by itself with it.
+  # tagged tag:staging; the host joins the tailnet by itself with it.
   "homelab-n100-01/tailscale-authkey.age".publicKeys = [framework-13 framework-13-2] ++ stagingSystems;
   # Wi-Fi fallback (SSID IoT, WPA2) for wpa_supplicant's secretsFile. Contents:
   # iot_psk=<passphrase>
   "homelab-n100-01/wifi.env.age".publicKeys = [framework-13 framework-13-2] ++ stagingSystems;
+  # Cloudflare Tunnel token (dashboard, Zero Trust, Networks, Tunnels) for
+  # fietshub-staging, fietshub-grafana and fietshub-mail on hartj.es. Used only
+  # by this host; never share a tunnel between machines.
+  "homelab-n100-01/cloudflare-tunnel-token.age".publicKeys = [framework-13 framework-13-2] ++ stagingSystems;
+  # Private key of a read-only deploy key of nickhartjes/cycling-hub (GitHub id 173858467):
+  # the staging module fetches the repository with it (githubDeployKeyFile).
+  "homelab-n100-01/github-deploy-key.age".publicKeys = [framework-13 framework-13-2] ++ stagingSystems;
+  # Caddy basic auth for the staging sites: STAGING_AUTH_USER=<user> and
+  # STAGING_AUTH_HASH=<caddy hash-password output> (caddyEnvironmentFile).
+  "homelab-n100-01/caddy-env.age".publicKeys = [framework-13 framework-13-2] ++ stagingSystems;
+  # Private half of the deploy workflow's SSH key (public half in deployAuthorizedKeys,
+  # hosts/homelab-n100-01/staging.nix). Not for the host: it is the GitHub secret
+  # STAGING_SSH_KEY, kept here so it can be set again.
+  #   agenix -d homelab-n100-01/ci-staging-ssh-key.age | gh secret set STAGING_SSH_KEY -R nickhartjes/cycling-hub
+  "homelab-n100-01/ci-staging-ssh-key.age".publicKeys = [framework-13 framework-13-2];
 
   # Bladmuziek (github.com/nickhartjes/cresendo-bladmuziek, deploy/README.md).
   # Server on homelab-n100-02 (hosts/homelab-n100-02/bladmuziek.nix):
