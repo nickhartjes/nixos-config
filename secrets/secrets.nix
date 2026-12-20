@@ -162,6 +162,10 @@ in {
   # SSH private key used to push the Obsidian vault. Registered on
   # github.com/nickhartjes/obsidian as a deploy key with write access.
   "homelab-n100-02/obsidian-deploy-key.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
+  # Registration token for the cycling-hub CI runners (hosts/homelab-n100-02/github-runner.nix).
+  # Consumed on first registration; regenerate with
+  # gh api -X POST /repos/nickhartjes/cycling-hub/actions/runners/registration-token --jq .token
+  "homelab-n100-02/cycling-hub-runner-token.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
 
   # Claude Code OAuth token (ANTHROPIC_AUTH_TOKEN=sk-ant-oat01-...) minted by
   # `claude setup-token`. nanoclaw's default path stores this in OneCLI's cloud

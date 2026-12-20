@@ -14,6 +14,7 @@
     ./static-site.nix
     ./bladmuziek.nix
     ./rakazo.nix
+    ./github-runner.nix
     # Server-relevant components only. desktop-manager is skipped: it needs
     # the mango/niri nixos modules, which a headless host does not load.
     ../../components/nixos/system
