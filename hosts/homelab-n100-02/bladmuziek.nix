@@ -6,6 +6,8 @@
   # Public access goes through its own Cloudflare Tunnel (bladmuziek-n100, in the
   # hartj.es Cloudflare account; the site tunnel lives in another account). The
   # public hostname -> http://localhost:3000 is set in that dashboard.
+  # The same tunnel also serves rakazo.hartj.es -> http://localhost:5173 (see
+  # rakazo.nix), so stopping or rotating it takes Rakazo's public address down too.
   age.secrets = {
     "bladmuziek/api.env" = {
       file = ../../secrets/bladmuziek/api.env.age;
