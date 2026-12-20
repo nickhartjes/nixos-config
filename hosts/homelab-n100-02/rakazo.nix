@@ -36,14 +36,17 @@ in {
   #
   # Upstream's script installs itself to /usr/local/sbin plus a hand-written
   # unit, which NixOS would not keep. Here the script is vendored (pinned to
-  # the Rakazo release in .env, currently v0.28.1) and only its idempotent
+  # the Rakazo release in .env, currently v0.38.0) and only its idempotent
   # `--apply` mode runs. Re-vendor it from infra/compose/ when bumping Rakazo:
   #   curl -fsSLo hosts/homelab-n100-02/rakazo-restrict-computer-egress.sh \
   #     https://raw.githubusercontent.com/elie222/rakazo/<tag>/infra/compose/restrict-computer-egress.sh
   #
-  # Rules go into INPUT and DOCKER-USER, which the NixOS firewall (nixos-fw
-  # chains only) does not flush. partOf/wantedBy docker re-applies them
-  # whenever dockerd (re)starts.
+  # Rules go into INPUT and DOCKER-USER. partOf/wantedBy docker re-applies them
+  # whenever dockerd (re)starts. DOCKER-USER is also rebuilt on every firewall
+  # (re)load by the guard in components/nixos/virtualization/docker.nix, which
+  # drops NEW connections from any bridge but docker0/br+. That cut computers
+  # off the internet entirely and wiped the drops, so the firewall's own
+  # extraCommands (below) put both back on each reload.
   # ---- Self-hosted MCP servers (rakazo-mcp/README.md). The compose overlay and
   # its build contexts are linked read-only into ~/rakazo/mcp; .env opts in with
   # COMPOSE_FILE=docker-compose.images.yml:mcp/compose.yml. Their secrets are env
@@ -90,4 +93,17 @@ in {
       ExecStart = "${pkgs.bash}/bin/bash ${./rakazo-restrict-computer-egress.sh} --apply";
     };
   };
+
+  # Let rakazo-c* through the docker.nix guard (public internet only), then put
+  # upstream's destination drops back above that RETURN: the script inserts its
+  # rules at the head of DOCKER-USER. If it fails, take the RETURN out again so
+  # computers stay offline instead of reaching the host or the LAN.
+  networking.firewall.extraCommands = lib.mkAfter ''
+    ip46tables -I DOCKER-USER -i rakazo-c+ -j RETURN
+    if ! PATH=${lib.makeBinPath [config.networking.firewall.package pkgs.coreutils pkgs.gawk]}:$PATH \
+      ${pkgs.bash}/bin/bash ${./rakazo-restrict-computer-egress.sh} --apply; then
+      ip46tables -D DOCKER-USER -i rakazo-c+ -j RETURN 2>/dev/null || true
+      echo "rakazo-computer-egress: rules not applied, bot computers stay offline" >&2
+    fi
+  '';
 }
