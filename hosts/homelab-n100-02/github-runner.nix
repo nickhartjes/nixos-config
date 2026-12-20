@@ -12,10 +12,11 @@
   #
   # Isolation. This box also runs Nod, n8n, Rakazo, Garage and PostgreSQL, much of it
   # on loopback, Docker's bridges and the tailnet. CI runs whatever is pushed to the
-  # repository, so the runners live in a network namespace of their own (ci-fietshub):
-  # their own loopback (the tests start PostgreSQL, Mailpit and a web server there),
-  # and out to the internet only through a masqueraded veth pair. mangle PREROUTING
-  # drops everything from the namespace to a private, tailnet, link-local or multicast
+  # repository, so each runner lives in a network namespace of its own (ci-fietshub-N):
+  # its own loopback (the tests start PostgreSQL, Mailpit and a web server there, some
+  # on fixed ports, so two runners must not share one), and out to the internet only
+  # through a masqueraded veth pair. mangle PREROUTING
+  # drops everything from the namespaces to a private, tailnet, link-local or multicast
   # address before routing or Docker's DNAT see it, so the host's services, the LAN,
   # Docker's containers and the tailnet are all out of reach. No IPv6 in the namespace.
   # The runners run as the system user fietshub-ci with ProtectHome, not in the docker
@@ -27,13 +28,14 @@
   # the state directory is wiped), make a fresh token with
   #   gh api -X POST /repos/nickhartjes/cycling-hub/actions/runners/registration-token --jq .token
   # and re-encrypt secrets/homelab-n100-02/cycling-hub-runner-token.age.
-  ns = {
-    name = "ci-fietshub";
-    hostIf = "ci-fh-host";
-    nsIf = "ci-fh-ns";
-    hostAddress = "10.214.0.1";
-    nsAddress = "10.214.0.2";
-    link = "10.214.0.0/30";
+  # One namespace per runner, on 10.214.<i>.0/30.
+  nsFor = i: {
+    name = "ci-fietshub-${toString i}";
+    hostIf = "ci-fh${toString i}-host";
+    nsIf = "ci-fh${toString i}-ns";
+    hostAddress = "10.214.${toString i}.1";
+    nsAddress = "10.214.${toString i}.2";
+    link = "10.214.${toString i}.0/30";
   };
 
   # Everything the namespace may not reach: the host's addresses, the LAN, Docker's
@@ -57,7 +59,7 @@
   '';
 
   iptables = "${pkgs.iptables}/bin/iptables";
-  rules =
+  rulesFor = ns:
     map (d: "PREROUTING -t mangle -i ${ns.hostIf} -d ${d} -j DROP") denied
     ++ [
       "POSTROUTING -t nat -s ${ns.link} ! -d ${ns.link} -j MASQUERADE"
@@ -78,7 +80,9 @@
     rest = lib.concatStringsSep " " (builtins.tail parts);
   in "${iptables} ${rest} -D ${chain} 2>/dev/null || true";
 
-  mkRunner = name: let
+  mkRunner = i: let
+    name = "cycling-hub-${toString i}";
+    ns = nsFor i;
     cache = "/var/cache/github-runner-${name}";
   in {
     enable = true;
@@ -117,6 +121,11 @@
       CacheDirectory = ["github-runner-${name}" "github-runner-${name}/work"];
       # The jobs run programs from the cache directory (node_modules, the work tree).
       ExecPaths = [cache];
+      # Chrome's sandbox (Lighthouse) creates user, PID and network namespaces; the
+      # module's RestrictNamespaces=yes made Chrome exit before Lighthouse could connect.
+      # Namespaces made in here only narrow what a process sees; a new network
+      # namespace starts with no network at all.
+      RestrictNamespaces = "user pid net ipc uts mnt";
       NetworkNamespacePath = "/run/netns/${ns.name}";
       BindReadOnlyPaths = ["${resolvConf}:/etc/resolv.conf"];
       # Below Nod, n8n and Rakazo: CI waits, the services don't.
@@ -133,7 +142,54 @@
     };
   };
 
-  runners = ["cycling-hub-1" "cycling-hub-2"];
+  runners = [1 2];
+
+  mkNetns = i: let
+    ns = nsFor i;
+    rules = rulesFor ns;
+  in {
+    "netns-${ns.name}" = {
+      description = "Network namespace for cycling-hub CI runner ${toString i}: internet only";
+      wantedBy = ["multi-user.target"];
+      after = ["network.target" "firewall.service" "docker.service"];
+      path = [pkgs.iproute2 pkgs.procps];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        ExecStart = pkgs.writeShellScript "netns-${ns.name}-up" ''
+          set -eu
+          ip netns list | grep -qw ${ns.name} || ip netns add ${ns.name}
+          if ! ip link show ${ns.hostIf} >/dev/null 2>&1; then
+            ip link add ${ns.hostIf} type veth peer name ${ns.nsIf}
+            ip link set ${ns.nsIf} netns ${ns.name}
+          fi
+          ip addr replace ${ns.hostAddress}/30 dev ${ns.hostIf}
+          ip link set ${ns.hostIf} up
+          ip netns exec ${ns.name} sysctl -q -w net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+          ip -n ${ns.name} link set lo up
+          ip -n ${ns.name} addr replace ${ns.nsAddress}/30 dev ${ns.nsIf}
+          ip -n ${ns.name} link set ${ns.nsIf} up
+          ip -n ${ns.name} route replace default via ${ns.hostAddress}
+          ${lib.concatMapStringsSep "\n" addRule rules}
+        '';
+        ExecStop = pkgs.writeShellScript "netns-${ns.name}-down" ''
+          ${lib.concatMapStringsSep "\n" delRule rules}
+          ip link del ${ns.hostIf} 2>/dev/null || true
+          ip netns del ${ns.name} 2>/dev/null || true
+        '';
+      };
+    };
+    "github-runner-cycling-hub-${toString i}" = {
+      after = ["netns-${ns.name}.service"];
+      requires = ["netns-${ns.name}.service"];
+      bindsTo = ["netns-${ns.name}.service"];
+      # Chrome's namespace sandbox (Playwright, Lighthouse) chroots its renderers into an
+      # empty directory and drops their capabilities; the module's deny list has chroot
+      # and capset, so every new page crashed. Entries after the deny list take these two
+      # off it. Both only take power away from the calling process.
+      serviceConfig.SystemCallFilter = lib.mkAfter ["chroot" "capset"];
+    };
+  };
 in {
   users.users.fietshub-ci = {
     isSystemUser = true;
@@ -148,49 +204,11 @@ in {
     mode = "400";
   };
 
-  systemd.services =
-    {
-      "netns-${ns.name}" = {
-        description = "Network namespace for the cycling-hub CI runners: internet only";
-        wantedBy = ["multi-user.target"];
-        after = ["network.target" "firewall.service" "docker.service"];
-        path = [pkgs.iproute2 pkgs.procps];
-        serviceConfig = {
-          Type = "oneshot";
-          RemainAfterExit = true;
-          ExecStart = pkgs.writeShellScript "netns-${ns.name}-up" ''
-            set -eu
-            ip netns list | grep -qw ${ns.name} || ip netns add ${ns.name}
-            if ! ip link show ${ns.hostIf} >/dev/null 2>&1; then
-              ip link add ${ns.hostIf} type veth peer name ${ns.nsIf}
-              ip link set ${ns.nsIf} netns ${ns.name}
-            fi
-            ip addr replace ${ns.hostAddress}/30 dev ${ns.hostIf}
-            ip link set ${ns.hostIf} up
-            ip netns exec ${ns.name} sysctl -q -w net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
-            ip -n ${ns.name} link set lo up
-            ip -n ${ns.name} addr replace ${ns.nsAddress}/30 dev ${ns.nsIf}
-            ip -n ${ns.name} link set ${ns.nsIf} up
-            ip -n ${ns.name} route replace default via ${ns.hostAddress}
-            ${lib.concatMapStringsSep "\n" addRule rules}
-          '';
-          ExecStop = pkgs.writeShellScript "netns-${ns.name}-down" ''
-            ${lib.concatMapStringsSep "\n" delRule rules}
-            ip link del ${ns.hostIf} 2>/dev/null || true
-            ip netns del ${ns.name} 2>/dev/null || true
-          '';
-        };
-      };
-    }
-    // lib.genAttrs (map (n: "github-runner-${n}") runners) (_: {
-      after = ["netns-${ns.name}.service"];
-      requires = ["netns-${ns.name}.service"];
-      bindsTo = ["netns-${ns.name}.service"];
-    });
+  systemd.services = lib.mkMerge (map mkNetns runners);
 
   # Also on every firewall (re)load, after docker.nix rebuilds DOCKER-USER (mkAfter).
   # The rules match the interface by name, so they need not wait for it to exist.
-  networking.firewall.extraCommands = lib.mkAfter (lib.concatMapStringsSep "\n" addRule rules);
+  networking.firewall.extraCommands = lib.mkAfter (lib.concatMapStringsSep "\n" addRule (lib.concatMap (i: rulesFor (nsFor i)) runners));
 
-  services.github-runners = lib.genAttrs runners mkRunner;
+  services.github-runners = lib.listToAttrs (map (i: lib.nameValuePair "cycling-hub-${toString i}" (mkRunner i)) runners);
 }
