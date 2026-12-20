@@ -10,6 +10,11 @@ RUN npm install --global --omit=dev \
 
 COPY --chmod=0755 entrypoint.sh /usr/local/bin/strava-mcp-entrypoint
 
+# The token volume mounts here. Docker copies this directory's owner and mode
+# into a new named volume, so without it the volume is root-owned and node
+# can't write the token file.
+RUN install -d -o node -g node -m 0700 /home/node/.config/strava-mcp
+
 USER node
 ENV HOME=/home/node
 EXPOSE 8000
