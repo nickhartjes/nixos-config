@@ -11,6 +11,15 @@
   #   1. the restricted-egress firewall for bot computers (below), and
   #   2. tailnet HTTPS on :9443 (see tailscale-serve in configuration.nix).
   #
+  # Rakazo is also public at https://rakazo.hartj.es, through the bladmuziek-n100
+  # Cloudflare Tunnel (bladmuziek.nix; the hostname -> http://localhost:5173 is
+  # set in the hartj.es Cloudflare dashboard). Hosted MCP servers such as Composio
+  # must reach its OAuth callback, which Rakazo always builds from WEB_ORIGIN, so
+  # ~/rakazo/.env has WEB_ORIGIN, BETTER_AUTH_URL and API_URL set to that origin,
+  # RAKAZO_ALLOWED_HOSTS listing both hostnames, and RAKAZO_EXTRA_AUTH_ORIGINS
+  # set to the tailnet origin so :9443 keeps working. Rakazo's own login is the
+  # only protection on the public address; keep SIGNUPS_ENABLED=false.
+  #
   # Bot computers are sibling containers on rakazo-c* bridges. Without these
   # rules (SANDBOX_COMPUTER_EGRESS=open) a bot can reach the host, the LAN and
   # everything on docker0 - OneCLI's credential vault and both Postgres
