@@ -159,6 +159,14 @@ in {
   # stdio server sources. Must be bind-mounted into the agent container.
   "homelab-n100-02/hevy-api-key.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
 
+  # Strava MCP sidecar in the Rakazo compose stack (hosts/homelab-n100-02/rakazo-mcp/README.md).
+  # Decrypted to ~/rakazo/secrets/strava-mcp.env. Contents:
+  #   STRAVA_CLIENT_ID=...             (your Strava API app)
+  #   STRAVA_CLIENT_SECRET=...
+  #   STRAVA_SEED_REFRESH_TOKEN=...    (read-only scopes; used once, to seed the token volume)
+  #   SUPERGATEWAY_API_KEY=...         (openssl rand -hex 32; Rakazo sends it as the Bearer token)
+  "homelab-n100-02/rakazo-strava-mcp.env.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
+
   # SSH private key used to push the Obsidian vault. Registered on
   # github.com/nickhartjes/obsidian as a deploy key with write access.
   "homelab-n100-02/obsidian-deploy-key.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;

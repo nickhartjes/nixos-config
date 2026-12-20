@@ -1,8 +1,14 @@
 {
   config,
   pkgs,
+  lib,
   ...
-}: {
+}: let
+  # Created by hand once the Strava API app exists (rakazo-mcp/README.md);
+  # until then the overlay is linked but its secret is not decrypted.
+  stravaMcpSecret = ../../secrets/homelab-n100-02/rakazo-strava-mcp.env.age;
+  stravaMcpReady = builtins.pathExists stravaMcpSecret;
+in {
   # ---- Rakazo (self-hosted persistent AI bots), next to Nod.
   # The app itself is NOT managed here: it runs from upstream's published
   # images via Docker Compose in ~/rakazo as nh (like Nod in ~/nod), pinned
@@ -36,6 +42,24 @@
   # Rules go into INPUT and DOCKER-USER, which the NixOS firewall (nixos-fw
   # chains only) does not flush. partOf/wantedBy docker re-applies them
   # whenever dockerd (re)starts.
+  # ---- Self-hosted MCP servers (rakazo-mcp/README.md). The compose overlay and
+  # its build contexts are linked read-only into ~/rakazo/mcp; .env opts in with
+  # COMPOSE_FILE=docker-compose.images.yml:mcp/compose.yml. Their secrets are env
+  # files in ~/rakazo/secrets, so the stack moves to another machine as a whole.
+  systemd.tmpfiles.rules = [
+    "L+ /home/nh/rakazo/mcp - - - - ${./rakazo-mcp}"
+    "d /home/nh/rakazo/secrets 0700 nh users - -"
+  ];
+
+  age.secrets = lib.mkIf stravaMcpReady {
+    "homelab-n100-02/rakazo-strava-mcp.env" = {
+      file = stravaMcpSecret;
+      path = "/home/nh/rakazo/secrets/strava-mcp.env";
+      owner = "nh";
+      mode = "400";
+    };
+  };
+
   systemd.services.rakazo-computer-egress = {
     description = "Restrict Rakazo bot-computer egress (rakazo-c* bridges)";
     after = ["docker.service" "firewall.service"];

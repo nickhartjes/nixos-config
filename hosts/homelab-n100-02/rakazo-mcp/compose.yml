@@ -1,0 +1,53 @@
+# Rakazo compose overlay: self-hosted MCP servers for the bots.
+# Linked into ~/rakazo/mcp by rakazo.nix and enabled in ~/rakazo/.env with
+#   COMPOSE_FILE=docker-compose.images.yml:mcp/compose.yml
+# Relative paths resolve from ~/rakazo (the first compose file's directory).
+#
+# Rakazo's MCP client runs in api and worker, never in the bot computers, so the
+# sidecars sit on a network only those two join. Computers stay on their
+# rakazo-c* bridges with restricted egress (rakazo-computer-egress).
+services:
+  strava-mcp:
+    build:
+      context: ./mcp/strava-mcp
+    image: rakazo-strava-mcp:1.5.0
+    restart: unless-stopped
+    # STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET, STRAVA_SEED_REFRESH_TOKEN,
+    # SUPERGATEWAY_API_KEY (agenix: homelab-n100-02/rakazo-strava-mcp.env).
+    env_file:
+      - ./secrets/strava-mcp.env
+    volumes:
+      # Rotated tokens live here; deleting the volume means seeding again.
+      - strava-mcp-config:/home/node/.config/strava-mcp
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - mcp
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Plain http on a Docker network needs this; see docs/self-host-integrations.md.
+  api:
+    environment:
+      MCP_ALLOW_PRIVATE_ENDPOINT: "true"
+    networks:
+      - mcp
+  worker:
+    environment:
+      MCP_ALLOW_PRIVATE_ENDPOINT: "true"
+    networks:
+      - mcp
+
+networks:
+  mcp: {}
+
+volumes:
+  strava-mcp-config: {}
