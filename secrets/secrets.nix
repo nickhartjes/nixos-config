@@ -166,6 +166,7 @@ in {
   # Consumed on first registration; regenerate with
   # gh api -X POST /repos/nickhartjes/cycling-hub/actions/runners/registration-token --jq .token
   "homelab-n100-02/cycling-hub-runner-token.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
+  "homelab-n100-02/cycling-hub-deploy-runner-token.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
 
   # Claude Code OAuth token (ANTHROPIC_AUTH_TOKEN=sk-ant-oat01-...) minted by
   # `claude setup-token`. nanoclaw's default path stores this in OneCLI's cloud
