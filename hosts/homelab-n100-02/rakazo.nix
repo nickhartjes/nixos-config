@@ -8,6 +8,8 @@
   # until then the overlay is linked but its secret is not decrypted.
   stravaMcpSecret = ../../secrets/homelab-n100-02/rakazo-strava-mcp.env.age;
   stravaMcpReady = builtins.pathExists stravaMcpSecret;
+  googleHealthMcpSecret = ../../secrets/homelab-n100-02/rakazo-google-health-mcp.env.age;
+  googleHealthMcpReady = builtins.pathExists googleHealthMcpSecret;
 in {
   # ---- Rakazo (self-hosted persistent AI bots), next to Nod.
   # The app itself is NOT managed here: it runs from upstream's published
@@ -51,14 +53,24 @@ in {
     "d /home/nh/rakazo/secrets 0700 nh users - -"
   ];
 
-  age.secrets = lib.mkIf stravaMcpReady {
-    "homelab-n100-02/rakazo-strava-mcp.env" = {
-      file = stravaMcpSecret;
-      path = "/home/nh/rakazo/secrets/strava-mcp.env";
-      owner = "nh";
-      mode = "400";
-    };
-  };
+  age.secrets = lib.mkMerge [
+    (lib.mkIf stravaMcpReady {
+      "homelab-n100-02/rakazo-strava-mcp.env" = {
+        file = stravaMcpSecret;
+        path = "/home/nh/rakazo/secrets/strava-mcp.env";
+        owner = "nh";
+        mode = "400";
+      };
+    })
+    (lib.mkIf googleHealthMcpReady {
+      "homelab-n100-02/rakazo-google-health-mcp.env" = {
+        file = googleHealthMcpSecret;
+        path = "/home/nh/rakazo/secrets/google-health-mcp.env";
+        owner = "nh";
+        mode = "400";
+      };
+    })
+  ];
 
   systemd.services.rakazo-computer-egress = {
     description = "Restrict Rakazo bot-computer egress (rakazo-c* bridges)";
