@@ -98,7 +98,16 @@ in {
   # upstream's destination drops back above that RETURN: the script inserts its
   # rules at the head of DOCKER-USER. If it fails, take the RETURN out again so
   # computers stay offline instead of reaching the host or the LAN.
+  #
+  # Tailscale's ts-forward chain runs in FORWARD before DOCKER-USER and accepts
+  # everything leaving on tailscale0, so the 100.64.0.0/10 and fc00::/7 drops
+  # never see tailnet traffic. Drop it in mangle PREROUTING first, as the CI
+  # runner namespaces do (github-runner.nix); the firewall does not flush mangle.
   networking.firewall.extraCommands = lib.mkAfter ''
+    iptables -t mangle -C PREROUTING -i rakazo-c+ -d 100.64.0.0/10 -j DROP 2>/dev/null \
+      || iptables -t mangle -I PREROUTING -i rakazo-c+ -d 100.64.0.0/10 -j DROP
+    ip6tables -t mangle -C PREROUTING -i rakazo-c+ -d fd7a:115c:a1e0::/48 -j DROP 2>/dev/null \
+      || ip6tables -t mangle -I PREROUTING -i rakazo-c+ -d fd7a:115c:a1e0::/48 -j DROP
     ip46tables -I DOCKER-USER -i rakazo-c+ -j RETURN
     if ! PATH=${lib.makeBinPath [config.networking.firewall.package pkgs.coreutils pkgs.gawk]}:$PATH \
       ${pkgs.bash}/bin/bash ${./rakazo-restrict-computer-egress.sh} --apply; then
