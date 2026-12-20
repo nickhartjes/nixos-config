@@ -34,6 +34,48 @@ services:
       timeout: 5s
       retries: 3
 
+  google-health-mcp:
+    build:
+      context: ./mcp/google-health-mcp
+    image: rakazo-google-health-mcp:0.8.0
+    restart: unless-stopped
+    # GOOGLE_HEALTH_CLIENT_ID, GOOGLE_HEALTH_CLIENT_SECRET,
+    # GOOGLE_HEALTH_SEED_REFRESH_TOKEN, SUPERGATEWAY_API_KEY
+    # (agenix: homelab-n100-02/rakazo-google-health-mcp.env).
+    env_file:
+      - ./secrets/google-health-mcp.env
+    environment:
+      # The sign-in flow is never run here (the token is seeded), but the
+      # server reads these. Scopes are all read-only.
+      GOOGLE_HEALTH_REDIRECT_URI: http://127.0.0.1:3000/callback
+      GOOGLE_HEALTH_SCOPES: >-
+        https://www.googleapis.com/auth/googlehealth.profile.readonly
+        https://www.googleapis.com/auth/googlehealth.settings.readonly
+        https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly
+        https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly
+        https://www.googleapis.com/auth/googlehealth.sleep.readonly
+        https://www.googleapis.com/auth/googlehealth.nutrition.readonly
+        https://www.googleapis.com/auth/googlehealth.ecg.readonly
+        https://www.googleapis.com/auth/googlehealth.irn.readonly
+      GOOGLE_HEALTH_PRIVACY_MODE: structured
+    volumes:
+      # Tokens (and the refresh lock) live here; deleting the volume means seeding again.
+      - google-health-mcp-config:/home/node/.google-health-mcp
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - mcp
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
   # Plain http on a Docker network needs this; see docs/self-host-integrations.md.
   api:
     environment:
@@ -51,3 +93,4 @@ networks:
 
 volumes:
   strava-mcp-config: {}
+  google-health-mcp-config: {}

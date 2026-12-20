@@ -87,3 +87,39 @@ Then put a new seed token in the secret (steps 2 to 4) and start it again.
 Change the versions in `strava-mcp/Dockerfile` and the image tag in `compose.yml`
 together. Check the new release's tool list against `--tools` in `entrypoint.sh`:
 a new read tool stays hidden until it is added there.
+
+## Google Health / Fitbit (`google-health-mcp`)
+
+[davidmosiah/google-health-mcp](https://github.com/davidmosiah/google-health-mcp)
+0.8.0 (`google-health-mcp-unofficial` on npm), the server nanoclaw ran with `npx`.
+Its own HTTP mode only binds loopback (it has no authentication), so supergateway
+serves it at `http://google-health-mcp:8000/mcp` behind a bearer key, like Strava.
+
+Read-only on two levels:
+
+- **The token** only has `googlehealth.*.readonly` scopes.
+- **supergateway's `--tools` list** (`google-health-mcp/entrypoint.sh`) leaves out the
+  sign-in tools, `google_health_revoke_access`, `google_health_profile_update` and
+  the demo tool.
+
+The secret reuses nanoclaw's Google Cloud OAuth client and its refresh token, so
+no new Google sign-in was needed. On first start the entrypoint writes an expired
+`tokens.json` with that refresh token to the `google-health-mcp-config` volume,
+and the server refreshes it on the first call.
+
+Add it in Rakazo like Strava: **Manage MCP servers → Add server**, HTTP,
+`http://google-health-mcp:8000/mcp`, Advanced → Access token =
+`SUPERGATEWAY_API_KEY` from `~/rakazo/secrets/google-health-mcp.env`, All bots.
+
+### Reconnect
+
+If Google revokes the grant, reauthorize with the server's own CLI on a laptop
+(`npx google-health-mcp-unofficial@0.8.0 auth`, with the same client ID/secret),
+put the new refresh token in the secret as `GOOGLE_HEALTH_SEED_REFRESH_TOKEN`,
+then delete the volume and start again:
+
+```bash
+cd ~/rakazo && docker compose --env-file .env rm -sf google-health-mcp
+docker volume rm rakazo_google-health-mcp-config
+docker compose --env-file .env up -d google-health-mcp
+```

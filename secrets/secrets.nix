@@ -166,6 +166,12 @@ in {
   #   STRAVA_SEED_REFRESH_TOKEN=...    (read-only scopes; used once, to seed the token volume)
   #   SUPERGATEWAY_API_KEY=...         (openssl rand -hex 32; Rakazo sends it as the Bearer token)
   "homelab-n100-02/rakazo-strava-mcp.env.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
+  # Google Health (Fitbit) MCP sidecar, same pattern. Decrypted to ~/rakazo/secrets/google-health-mcp.env:
+  #   GOOGLE_HEALTH_CLIENT_ID=...          (the Google Cloud OAuth client nanoclaw used)
+  #   GOOGLE_HEALTH_CLIENT_SECRET=...
+  #   GOOGLE_HEALTH_SEED_REFRESH_TOKEN=... (googlehealth.*.readonly scopes; seeds the token volume once)
+  #   SUPERGATEWAY_API_KEY=...             (openssl rand -hex 32; Rakazo sends it as the Bearer token)
+  "homelab-n100-02/rakazo-google-health-mcp.env.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
 
   # SSH private key used to push the Obsidian vault. Registered on
   # github.com/nickhartjes/obsidian as a deploy key with write access.
