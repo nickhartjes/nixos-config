@@ -70,7 +70,7 @@ in {
   };
 
   # ---- Tailscale. Joins by itself with the tagged auth key once it exists
-  # (tag:fietshub-staging); `just deploy homelab-n100-01` reaches it by its
+  # (tag:staging); `just deploy homelab-n100-01` reaches it by its
   # tailnet name.
   services.tailscale = {
     enable = true;
