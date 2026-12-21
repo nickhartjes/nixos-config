@@ -23,6 +23,15 @@
       example = "/home/nh/.config/nixos-config/users/nh/dms/settings.json";
       description = "Absolute path of the shared settings.json in a checkout of this repo. null leaves the file to DMS.";
     };
+    # The same for ~/.config/dms/plugin_settings.json: which plugins are switched
+    # on, and their options. Without it a fresh host has the plugins installed
+    # but off, so their bar widgets are missing.
+    pluginSettingsFile = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "/home/nh/.config/nixos-config/users/nh/dms/plugin_settings.json";
+      description = "Absolute path of the shared plugin_settings.json in a checkout of this repo. null leaves the file to DMS.";
+    };
   };
 
   config = lib.mkIf config.components.features.desktop.dms.enable {
@@ -61,6 +70,14 @@
     in
       lib.mkIf (cfg.settingsFile != null) {
         source = config.lib.file.mkOutOfStoreSymlink cfg.settingsFile;
+        force = true;
+      };
+
+    xdg.configFile."dms/plugin_settings.json" = let
+      cfg = config.components.features.desktop.dms;
+    in
+      lib.mkIf (cfg.pluginSettingsFile != null) {
+        source = config.lib.file.mkOutOfStoreSymlink cfg.pluginSettingsFile;
         force = true;
       };
 

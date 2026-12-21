@@ -1,0 +1,11 @@
+{
+  "dankBatteryAlerts": {
+    "enabled": true
+  },
+  "dankPomodoroTimer": {
+    "enabled": true
+  },
+  "amdGpuMonitor": {
+    "enabled": true
+  }
+}

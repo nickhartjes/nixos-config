@@ -32,6 +32,7 @@
         # The same DMS settings on every desktop (see dms.nix). The path is this
         # repo's checkout, which every desktop keeps at ~/.config/nixos-config.
         dms.settingsFile = "/home/nh/.config/nixos-config/users/nh/dms/settings.json";
+        dms.pluginSettingsFile = "/home/nh/.config/nixos-config/users/nh/dms/plugin_settings.json";
         # Follow the host: the niri HM config needs inputs.niri.nixosModules.niri,
         # which only hosts that enable niri system-wide (framework-13) import.
         niri.enable = osConfig.components.desktop.niri.enable;
