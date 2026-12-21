@@ -106,6 +106,27 @@ in {
     extraSetFlags = ["--ssh=false"];
   };
 
+  # Containers copy their DNS upstreams from /etc/resolv.conf when they start.
+  # At boot, dockerd used to start its containers before tailscaled had written
+  # 100.100.100.100 there, so they fell back to 127.0.0.1, where nothing listens.
+  # Every name lookup in Rakazo failed until the containers were restarted.
+  # Wait (at most 60 s) for Tailscale's resolver first.
+  #
+  # Not daemon.settings.dns: with an explicit dns, Docker sends queries from the
+  # container's own network instead of from the host, and Rakazo's bot computers
+  # drop 100.64.0.0/10 (rakazo.nix), so they would lose DNS.
+  systemd.services.docker = {
+    after = ["tailscaled.service"];
+    wants = ["tailscaled.service"];
+    preStart = ''
+      for _ in $(seq 60); do
+        grep -q '^nameserver 100\.100\.100\.100' /etc/resolv.conf && exit 0
+        sleep 1
+      done
+      echo "tailscale DNS not in /etc/resolv.conf after 60 s; starting docker anyway" >&2
+    '';
+  };
+
   # DEVIATION FROM SPEC: no tailscale-autoconnect oneshot. The spec calls for
   # velomo-alpha's unit, but that unit reads a tailscale-authkey agenix secret
   # the spec never lists — the spec is self-inconsistent there. Since this host
