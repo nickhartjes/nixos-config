@@ -53,11 +53,7 @@
   security.polkit.enable = true;
   security.rtkit.enable = true;
   services.upower.enable = true; # battery status for the DMS shell
-  security.pam.services.login.kwallet = {
-    enable = true;
-    package = pkgs.kdePackages.kwallet-pam;
-  };
-  environment.systemPackages = [pkgs.kdePackages.kwallet];
+  components.system.kwallet.enable = true;
   # Electron does not autodetect KWallet under Mango; remote connection
   # credentials must be encrypted before T3 can save its connection catalog.
   home-manager.users.nh.components.application.ai.t3code.passwordStore = "kwallet6";

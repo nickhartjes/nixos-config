@@ -25,11 +25,8 @@
     pulse.enable = true;
   };
   # Signal's DB key lives in kwallet6 (see signal.nix), unlocked at login via pam.
-  security.pam.services.login.kwallet = {
-    enable = true;
-    package = pkgs.kdePackages.kwallet-pam;
-  };
-  environment.systemPackages = with pkgs; [kdePackages.kwallet git vim wget];
+  components.system.kwallet.enable = true;
+  environment.systemPackages = with pkgs; [git vim wget];
 
   time.timeZone = "Europe/Amsterdam";
   i18n.defaultLocale = "en_US.UTF-8";

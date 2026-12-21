@@ -54,10 +54,7 @@ in {
     pulse.enable = true;
   };
   # Signal's DB key lives in kwallet6 (see signal.nix), unlocked at login via pam.
-  security.pam.services.login.kwallet = {
-    enable = true;
-    package = pkgs.kdePackages.kwallet-pam;
-  };
+  components.system.kwallet.enable = true;
   programs.zsh.enable = true;
 
   # The runners must stay reachable: the desktop shell may not put the machine
@@ -103,7 +100,6 @@ in {
   };
 
   environment.systemPackages = with pkgs; [
-    kdePackages.kwallet
     git
     htop
     neovim
