@@ -55,7 +55,10 @@
       anytype.enable = false;
     };
     media = {
+      freetube.enable = true;
+      grayjay.enable = true;
       kdenlive.enable = true;
+      moonfin.enable = true;
       mpv.enable = true;
       obs.enable = true;
       vlc.enable = true;

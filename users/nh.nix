@@ -116,6 +116,10 @@
         # nixpkgs split discord into a wrapper + unwrapped derivation; the
         # predicate sees the inner name, so both have to be listed.
         "discord-unwrapped"
+        # Grayjay uses FUTO's source-first license (sfl), which nixpkgs marks unfree.
+        "grayjay"
+        "grayjay-frontend"
+        "grayjay-libcurlshim"
         # nixpkgs renamed jetbrains.idea -> intellij-idea (alias added
         # 2026-08-15); the predicate sees the new pname.
         "intellij-idea"
