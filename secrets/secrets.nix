@@ -6,6 +6,9 @@ let
   homelab-n100-01 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICEBZP0oSAqybarQjln6IZI9YsThTavLOK9V9qiim+K9 root@homelab-n100-01";
   hetzner-specdeck = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKSsHyxdNXSokBK5Z5cp1CfGVetfKcjl/L61va3dIs5O root@hetzner-specdeck";
   homelab-n100-02 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDtWggZjgd5P93BkTrNUwaeyattrF4ZUgRvHC36fJNOF root@homelab-n100-02";
+  # Pre-generated into ~/.local/state/homelab-5900x-01-extra and seeded by
+  # `just install-homelab-5900x-01`.
+  homelab-5900x-01 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEH5SkODiKmJGuN5TepvJkM0loDv0ZPPG2wRf7f/pYUD root@homelab-5900x-01";
   # WSL host (desktop): its SSH host key decrypts at activation (hosts/wsl-t3).
   wsl-t3 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAe8BPipVUetn1npXldrwEzBF5Z/VQJiq2VX3mgByP5S root@wsl-t3";
 
@@ -27,6 +30,7 @@ let
   nanoclawSystems = [homelab-n100-02];
   specdeckSystems = [hetzner-specdeck];
   stagingSystems = [homelab-n100-01];
+  ciSystems = [homelab-5900x-01];
 in {
   # Grafana service-account token (export GRAFANA_SA_TOKEN=...) for the Velomo
   # prod observability stack's MCP. Decrypted on framework-13 to nh's home so
@@ -235,6 +239,15 @@ in {
   # environment file from deploy/README.md (2) in the ja-instituut repo.
   "ja-instituut/ghcr-token.age".publicKeys = [framework-13 framework-13-2] ++ specdeckSystems;
   "ja-instituut/staging-env.age".publicKeys = [framework-13 framework-13-2] ++ specdeckSystems;
+
+  # homelab-5900x-01 (build host). Reusable, pre-approved Tailscale auth key
+  # tagged tag:ci; the host joins the tailnet by itself with it.
+  "homelab-5900x-01/tailscale-authkey.age".publicKeys = [framework-13 framework-13-2] ++ ciSystems;
+  # GitHub Actions runner registration tokens (hosts/homelab-5900x-01/github-runner.nix).
+  # Make one with
+  #   gh api -X POST /repos/Dealdodo/<repo>/actions/runners/registration-token --jq .token
+  "homelab-5900x-01/velomo-rebuild-runner-token.age".publicKeys = [framework-13 framework-13-2] ++ ciSystems;
+  "homelab-5900x-01/velomo-scraper-rebuild-runner-token.age".publicKeys = [framework-13 framework-13-2] ++ ciSystems;
 
   # homelab-n100-01 (Fietshub staging). Reusable, pre-approved Tailscale auth key
   # tagged tag:staging; the host joins the tailnet by itself with it.

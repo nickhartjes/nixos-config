@@ -2,7 +2,7 @@
 #
 # Naming convention for servers: <site>-<platform>-<nn>
 #   site      where it runs: homelab | hz (Hetzner)
-#   platform  what it runs on: n100 | um773 | wsl | cloud
+#   platform  what it runs on: n100 | um773 | 5900x | wsl | cloud
 #   nn        two digits, never reused (a replacement box gets the next number)
 # Roles (what a host runs) stay out of the hostname; they live in `roles` below
 # and move between hosts without a rename. Personal machines (laptop, desktop
@@ -92,6 +92,28 @@ in {
       disko.nixosModules.disko
       inputs.traders.nixosModules.traders
       inputs.bladmuziek.nixosModules.server
+    ];
+  };
+
+  # Ryzen 9 5900X desktop PC at home, NixOS on its own SSD (Windows stays on the
+  # other disk). Same desktop as framework-13, plus the CI runners that used to
+  # run in WSL on this PC. kind = "server" so it is monitored like the servers.
+  # The same PC as wsl-t3: only one of the two is up at a time.
+  homelab-5900x-01 = {
+    system = "x86_64-linux";
+    kind = "server";
+    site = "homelab";
+    platform = "5900x";
+    ramGB = 64;
+    roles = ["desktop" "github-runner"];
+    modules = [
+      ./homelab-5900x-01
+      disko.nixosModules.disko
+      mango.nixosModules.mango
+      {disabledModules = ["programs/wayland/mango.nix"];} # see framework-13
+      dms.nixosModules.dank-material-shell
+      dank-greeter.nixosModules.default
+      stylix.nixosModules.stylix
     ];
   };
 

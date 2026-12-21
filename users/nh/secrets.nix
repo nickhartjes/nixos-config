@@ -10,6 +10,13 @@
     lib.mkEnableOption "nh's non-core secrets (publish identity, video tooling)"
     // {default = true;};
 
+  # The core identity itself. Off on a host whose host key is not a recipient
+  # of it (homelab-5900x-01, which also runs CI): no GitHub SSH key or GPG key
+  # is decrypted there.
+  options.nh.secrets.core.enable =
+    lib.mkEnableOption "nh's core identity (GitHub SSH key and GPG key)"
+    // {default = true;};
+
   config.age = {
     identityPaths = [
       "/home/nh/.ssh/id_ed25519"
@@ -17,7 +24,7 @@
     ];
 
     secrets =
-      {
+      lib.optionalAttrs config.nh.secrets.core.enable {
         ssh-key = {
           file = ../../secrets/nh/ssh-framework-13.age;
           path = "/home/nh/.ssh/id_framework-13_2025-06-07";

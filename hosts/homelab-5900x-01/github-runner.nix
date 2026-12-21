@@ -1,0 +1,114 @@
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}: let
+  # Repo-scoped self-hosted GitHub Actions runners, moved here from WSL on this
+  # same PC (hosts/wsl-t3/github-runner.nix), which is down while NixOS runs.
+  #
+  # A job runs as the module's dynamic user with ProtectHome, so it cannot read
+  # /home. It reaches Docker for Testcontainers through the docker group, and
+  # the docker group is root on this host: a job can take over the machine that
+  # also holds nh's desktop session. That was chosen knowingly; the plan is to
+  # move the runners into VMs.
+  #
+  # A registration token is consumed on first registration; the runner then
+  # keeps its own credentials under /var/lib/github-runner/<name>/. A runner is
+  # defined only once its token file exists, so the host deploys before that.
+  # Make a token (valid for one hour) with
+  #   gh api -X POST /repos/<repo>/actions/runners/registration-token --jq .token
+  # and pipe it into `agenix -e homelab-5900x-01/<name>-runner-token.age`.
+  runners = {
+    velomo-rebuild = "Dealdodo/velomo-rebuild";
+    velomo-scraper-rebuild = "Dealdodo/velomo-scraper-rebuild";
+  };
+  tokenFile = name: ../../secrets/homelab-5900x-01 + "/${name}-runner-token.age";
+  secretName = name: "homelab-5900x-01/${name}-runner-token";
+  ready = lib.filterAttrs (name: _: builtins.pathExists (tokenFile name)) runners;
+
+  mkRunner = name: repo: let
+    # On disk, kept between jobs and restarts: Gradle's caches and the tools
+    # mise installs. The work directory stays the module's default under /run,
+    # cleaned on every start.
+    cache = "/var/cache/github-runner-${name}";
+  in {
+    enable = true;
+    # Not the WSL runner's name: with replace = true two runners sharing a name
+    # take each other's registration, and WSL's must survive a boot into Windows.
+    name = "homelab-5900x-01-${name}";
+    url = "https://github.com/${repo}";
+    tokenFile = config.age.secrets.${secretName name}.path;
+    # The workflows target `runs-on: [self-hosted, wsl-t3]`; keeping that label
+    # means they need no change.
+    extraLabels = ["wsl-t3" "homelab-5900x-01" name];
+    replace = true;
+
+    # The build brings its own tools through mise (Java, hk and the linters);
+    # these are what the workflow and mise need around them.
+    extraPackages = with pkgs; [
+      bash
+      docker
+      git
+      # ldd: mise-action uses it to tell glibc from musl.
+      glibc.bin
+      unzip
+      gnutar
+      gzip
+      xz
+      curl
+      coreutils
+      gnused
+      gnugrep
+      findutils
+      which
+    ];
+
+    serviceOverrides = {
+      SupplementaryGroups = ["docker"];
+      CacheDirectory = ["github-runner-${name}"];
+      # systemd mounts a dynamic user's cache directory noexec; mise's tools
+      # and Gradle's native libraries run from it.
+      ExecPaths = ["/var/cache/private/github-runner-${name}"];
+      # Below the desktop session: CI waits, the person at the screen doesn't.
+      CPUWeight = 20;
+      IOWeight = 20;
+      Nice = 10;
+      Environment =
+        [
+          # Run JS actions on Node 24; the runner's node20 externals are missing.
+          "FORCE_JAVASCRIPT_ACTIONS_TO_NODE24=true"
+          # mise's downloaded tools are generic Linux binaries: run them through
+          # nix-ld (hosts/common), as in a login shell. A service does not read
+          # /etc/set-environment, so the variables are set here.
+          "NIX_LD=${config.environment.variables.NIX_LD}"
+          "NIX_LD_LIBRARY_PATH=${config.environment.variables.NIX_LD_LIBRARY_PATH}"
+          "GRADLE_USER_HOME=${cache}/gradle"
+          # Tools that cache under ~/.cache would reach for /.cache, read-only here.
+          "XDG_CACHE_HOME=${cache}/xdg"
+          "MISE_DATA_DIR=${cache}/mise"
+          "MISE_CACHE_DIR=${cache}/mise-cache"
+          # Precompiled Node and Python through nix-ld, not compiled from source.
+          "MISE_NODE_COMPILE=false"
+          "MISE_PYTHON_COMPILE=false"
+        ]
+        # Persist the frontend's npm cache between jobs and restarts.
+        ++ lib.optional (name == "velomo-scraper-rebuild") "npm_config_cache=${cache}/npm";
+    };
+  };
+in {
+  # Containers log to Docker's own files, not journald: journald rate-limits
+  # docker.service as one source and dropped the PostgreSQL "ready" line that
+  # Testcontainers waits for (see hosts/wsl-t3/default.nix).
+  virtualisation.docker.logDriver = "local";
+
+  age.secrets = lib.mapAttrs' (name: _:
+    lib.nameValuePair (secretName name) {
+      file = tokenFile name;
+      # The runner module copies tokenFile in a root ExecStartPre ("+"), so root may own it.
+      mode = "400";
+    })
+  ready;
+
+  services.github-runners = lib.mapAttrs mkRunner ready;
+}
