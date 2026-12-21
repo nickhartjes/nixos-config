@@ -24,6 +24,7 @@
     ./configuration.nix
     ./secrets.nix
     ./github-runner.nix
+    ./cycling-hub-runner.nix
   ];
 
   services.displayManager.defaultSession = lib.mkForce "mango";
