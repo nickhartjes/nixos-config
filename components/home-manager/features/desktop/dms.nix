@@ -11,6 +11,18 @@
 
   options.components.features.desktop.dms = {
     enable = lib.mkEnableOption "Dank Material Shell configuration";
+    # DMS writes its settings from its own settings window, so the file cannot
+    # be a read-only copy in the Nix store. This links ~/.config/dms/settings.json
+    # to a file in a checkout of this repo instead: the window keeps working, and
+    # a change shows up as a git diff there. Commit and push it on one machine,
+    # pull on the other; no rebuild is needed, the link already points at the file.
+    # DMS saves through Qt's QSaveFile, which writes to a symlink's target.
+    settingsFile = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "/home/nh/.config/nixos-config/users/nh/dms/settings.json";
+      description = "Absolute path of the shared settings.json in a checkout of this repo. null leaves the file to DMS.";
+    };
   };
 
   config = lib.mkIf config.components.features.desktop.dms.enable {
@@ -41,6 +53,16 @@
         };
       };
     };
+
+    # force: on a machine that already has DMS settings, the plain file makes
+    # way for the link. Copy it into the repo first if it differs.
+    xdg.configFile."dms/settings.json" = let
+      cfg = config.components.features.desktop.dms;
+    in
+      lib.mkIf (cfg.settingsFile != null) {
+        source = config.lib.file.mkOutOfStoreSymlink cfg.settingsFile;
+        force = true;
+      };
 
     # DMS looks for these on PATH and the module installs neither: `dgop` for
     # the system-monitor widgets and process list, `amdgpu_top` for the GPU
