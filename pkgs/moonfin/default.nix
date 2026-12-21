@@ -38,6 +38,7 @@ in
       with pkgs; [
         libva
         libvdpau
+        libxv
         libepoxy
         libpulseaudio
         pipewire
