@@ -28,6 +28,13 @@
 
   services.displayManager.defaultSession = lib.mkForce "mango";
 
+  # The Odyssey G9 at 60 Hz, not the shared rule's 120 Hz: at 120 Hz the picture
+  # flickers on this PC's Radeon RX 7900. Not the cable or link speed (it also
+  # flickered at 120 Hz with DSC on the slower HBR2 link); cause not found yet.
+  home-manager.users.nh.wayland.windowManager.mango.settings.monitor_rule = lib.mkForce [
+    "name:DP-.*,width:5120,height:1440,refresh:60,x:0,y:0,scale:1"
+  ];
+
   # Electron does not autodetect KWallet under Mango (see framework-13).
   home-manager.users.nh.components.application.ai.t3code.passwordStore = "kwallet6";
 
