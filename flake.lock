@@ -114,11 +114,11 @@
       },
       "locked": {
         "dir": "deploy",
-        "lastModified": 1797103916,
-        "narHash": "sha256-PvKCn9QlyjnqOXnQObHlm5XumAfw0fTB9j3vVoSkphI=",
+        "lastModified": 1797026253,
+        "narHash": "sha256-uJIvmuy7sRwis+GoftG2FCPFwh7BzlnKxZY4GBW4OJs=",
         "ref": "refs/heads/main",
-        "rev": "2a9f38f1ae1b2cdec5dea5d3640221e3c6194cad",
-        "revCount": 394,
+        "rev": "f45d748327140bcf5600ad206dc26b08811a55da",
+        "revCount": 348,
         "type": "git",
         "url": "ssh://git@github.com/nickhartjes/cresendo-bladmuziek"
       },
