@@ -22,6 +22,7 @@
       "spacing": 4,
       "itemSpacing": 4,
       "margin": 0,
+      "notch": false,
       "bottomGap": 0,
       "transparency": 1,
       "followInterfaceStyle": true,
@@ -633,7 +634,7 @@
       "trigger": "cb"
     }
   },
-  "configVersion": 52,
+  "configVersion": 53,
   "lockScreenWidgetInstances": [
     {
       "id": "lock_clock",
@@ -822,5 +823,6 @@
   "controlCenterColumns": 8,
   "connectedFrameBarStyleBackups": {},
   "frameEnabled": false,
-  "keepAwakeBlocksSleep": true
+  "keepAwakeBlocksSleep": true,
+  "audioShowStreamDevices": false
 }
