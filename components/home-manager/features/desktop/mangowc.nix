@@ -38,6 +38,39 @@
       timeout 600 '${lockCmd}' \
       before-sleep '${lockCmd}'
   '';
+  # Keeps the internal panel off while the lid is closed and another screen is
+  # connected. This is a monitor rule in a sourced file, not disable_monitor:
+  # DMS reloads mango whenever it regenerates colours (also on screen changes),
+  # and a reload re-enables any output whose rule doesn't say disable.
+  # Undocked, the panel stays enabled: logind suspends and the lock screen
+  # needs an output. Without an argument the current lid state is used.
+  lidSync = pkgs.writeShellScript "mango-lid-sync" ''
+    conf="$HOME/.config/mango/lid.conf"
+    lid="$1"
+    if [ -z "$lid" ]; then
+      lid=open
+      for state in /proc/acpi/button/lid/*/state; do
+        [ -e "$state" ] || continue
+        case "$(< "$state")" in *closed*) lid=closed ;; esac
+      done
+    fi
+
+    rule=""
+    if [ "$lid" = closed ]; then
+      for status in /sys/class/drm/card*-*/status; do
+        case "$status" in *-eDP-*) continue ;; esac
+        if [ "$(< "$status")" = connected ]; then
+          rule="monitor_rule = name:^eDP-1$,disable:1"
+        fi
+      done
+    fi
+
+    old=""
+    [ -e "$conf" ] && old="$(< "$conf")"
+    [ "$rule" = "$old" ] && exit 0
+    printf '%s\n' "$rule" > "$conf"
+    exec ${config.wayland.windowManager.mango.package}/bin/mmsg dispatch reload_config
+  '';
 in {
   imports = [
     inputs.mango.hmModules.mango
@@ -71,6 +104,9 @@ in {
 
     wayland.windowManager.mango = {
       enable = true;
+      package = import ../../../../pkgs/mango {
+        inherit (inputs.mango.packages.${pkgs.stdenv.hostPlatform.system}) mango;
+      };
 
       # DMS's service needs this to write ~/.config/mango/dms/colors.conf
       # and reload mango. mkOptionDefault keeps the module's default list.
@@ -102,6 +138,8 @@ in {
             [
               "dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP"
               "${pkgs.xwayland-satellite}/bin/xwayland-satellite"
+              # Clears a lid.conf left over from a session that ended lid-closed
+              "${lidSync}"
             ]
             # Lock after 10 min idle and before every suspend (lid, logind idle).
             # DMS does this itself (acLockTimeout/batteryLockTimeout and
@@ -128,6 +166,12 @@ in {
           monitor_rule = [
             "name:DP-.*,width:5120,height:1440,refresh:120,x:0,y:0,scale:1"
             "name:eDP-1,scale:1.5,x:5120,y:0"
+          ];
+
+          # Laptop lid: panel off when closed while docked, back on when opened
+          switchbind = [
+            "lid_on,spawn,${lidSync} closed"
+            "lid_off,spawn,${lidSync} open"
           ];
 
           # Blur & shadows
@@ -196,7 +240,11 @@ in {
             then "# ${b.desc}\n${type} = ${b.bind}\n"
             else "${type} = ${b}\n")
           (keybindings.${type} or []))
-        bindTypes;
+        bindTypes
+        # Written by lidSync. Last, because the last matching monitor_rule wins.
+        + ''
+          source_optional = ./lid.conf
+        '';
 
       # Keep autostart_sh non-empty so the mango hm-module generates the file
       # with systemd/dbus activation. Programs are launched via exec_once in config.conf.

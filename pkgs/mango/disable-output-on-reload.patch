@@ -1,0 +1,23 @@
+--- a/src/config/reapply.c
++++ b/src/config/reapply.c
+@@ -258,6 +258,20 @@
+ 			/* No rule matches: same default as a new output, enabled. */
+ 			wlr_output_state_set_enabled(&m->pending, true);
+ 
++		/* Commit nothing but the disable. A commit that also carries mode,
++		 * scale or transform makes wlr_output_layout emit a change from inside
++		 * the commit event; handle_output_layout_change then removes this output
++		 * while its listeners are being iterated, which crashes. */
++		if (mr && m->prefer_disable) {
++			wlr_output_state_finish(&m->pending);
++			wlr_output_state_init(&m->pending);
++			if (m->wlr_output->enabled) {
++				wlr_output_state_set_enabled(&m->pending, false);
++				mango_output_commit(m);
++			}
++			continue;
++		}
++
+ 		/* Enable the output first so it can safely enter the layout:
+ 		 * adding a still-disabled output re-enters
+ 		 * handle_output_layout_change and crashes. */

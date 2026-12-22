@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  inputs,
   ...
 }: {
   options.components.desktop.mangowc = {
@@ -10,6 +11,10 @@
 
   config = lib.mkIf config.components.desktop.mangowc.enable {
     programs.mango.enable = true;
+    # Same patched build as home-manager's; this one is the login session.
+    programs.mango.package = import ../../../pkgs/mango {
+      inherit (inputs.mango.packages.${pkgs.stdenv.hostPlatform.system}) mango;
+    };
 
     xdg.portal = {
       enable = true;
