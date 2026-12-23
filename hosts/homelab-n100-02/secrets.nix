@@ -1,5 +1,11 @@
 {config, ...}: {
   age.secrets = {
+    # Tailscale auth key (tag:dev), for tailscaled-autoconnect (configuration.nix).
+    "homelab-n100-02/tailscale-authkey" = {
+      file = ../../secrets/homelab-n100-02/tailscale-authkey.age;
+      owner = "root";
+      mode = "400";
+    };
     # Telegram bot token, read by systemd.services.nanoclaw (Phase B) via
     # EnvironmentFile. Stays under /run/agenix; root-only is fine because
     # systemd reads EnvironmentFile as root before dropping to nh.

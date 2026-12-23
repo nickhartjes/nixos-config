@@ -164,6 +164,8 @@ in {
   # Telegram bot token for the nanoclaw channel. Contents:
   #   TELEGRAM_BOT_TOKEN=...
   # Read by systemd.services.nanoclaw via EnvironmentFile.
+  # Pre-approved one-off Tailscale auth key tagged tag:dev; tailscaled-autoconnect logs in with it when logged out.
+  "homelab-n100-02/tailscale-authkey.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
   "homelab-n100-02/telegram-bot-token.env.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
 
   # Hevy API key (export HEVY_API_KEY=...) for the hevy MCP server. Same
@@ -238,6 +240,8 @@ in {
 
   # SpecDeck TURN shared secret (raw value, `openssl rand -hex 32`): signalling
   # signs TURN credentials with it, coturn checks them.
+  # Pre-approved one-off Tailscale auth key tagged tag:cloud; tailscaled-autoconnect logs in with it when logged out.
+  "hz-cloud-01/tailscale-authkey.age".publicKeys = [framework-13 framework-13-2] ++ specdeckSystems;
   "hz-cloud-01/specdeck-turn-secret.age".publicKeys = [framework-13 framework-13-2] ++ specdeckSystems;
   # SpecDeck Cloudflare tunnel token (raw value from the dashboard's install command).
   "hz-cloud-01/specdeck-tunnel-token.age".publicKeys = [framework-13 framework-13-2] ++ specdeckSystems;

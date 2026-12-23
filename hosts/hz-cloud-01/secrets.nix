@@ -1,5 +1,11 @@
 {...}: {
   age.secrets = {
+    # Tailscale auth key (tag:cloud), for tailscaled-autoconnect (configuration.nix).
+    "hz-cloud-01/tailscale-authkey" = {
+      file = ../../secrets/hz-cloud-01/tailscale-authkey.age;
+      owner = "root";
+      mode = "400";
+    };
     # SpecDeck TURN secret: the server signs credentials with it (root copies
     # it into the container's env file, specdeck.nix), coturn checks them
     # (reads it as turnserver in preStart).

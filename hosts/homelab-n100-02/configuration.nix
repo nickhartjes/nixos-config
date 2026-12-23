@@ -104,6 +104,8 @@ in {
     # Tailscale SSH bypasses sshd (PermitRootLogin, keys, sudo). RunSSH is
     # persisted from the manual `tailscale up --ssh`, so clear it on every start.
     extraSetFlags = ["--ssh=false"];
+    # Logs in as tag:dev when logged out (a reinstall or a re-tag).
+    authKeyFile = config.age.secrets."homelab-n100-02/tailscale-authkey".path;
   };
 
   # Containers copy their DNS upstreams from /etc/resolv.conf when they start.
@@ -126,13 +128,6 @@ in {
       echo "tailscale DNS not in /etc/resolv.conf after 60 s; starting docker anyway" >&2
     '';
   };
-
-  # DEVIATION FROM SPEC: no tailscale-autoconnect oneshot. The spec calls for
-  # homelab-um773-01's unit, but that unit reads a tailscale-authkey agenix secret
-  # the spec never lists — the spec is self-inconsistent there. Since this host
-  # already needs a hands-on session for `claude login` and two OAuth flows, one
-  # `tailscale up` costs nothing and removes an authkey secret from the
-  # design. Revisit if this host is ever rebuilt unattended.
 
   # ---- SSH
   services.openssh = {
