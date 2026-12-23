@@ -286,7 +286,6 @@ in {
   "homelab-n100-01/github-deploy-key.age".publicKeys = [framework-13 framework-13-2] ++ stagingSystems;
   # Caddy basic auth for the staging sites: STAGING_AUTH_USER=<user> and
   # STAGING_AUTH_HASH=<caddy hash-password output> (caddyEnvironmentFile).
-  "homelab-n100-01/caddy-env.age".publicKeys = [framework-13 framework-13-2] ++ stagingSystems;
   # Private half of the deploy workflow's SSH key (public half in deployAuthorizedKeys,
   # hosts/homelab-n100-01/staging.nix). Not for the host: it is the GitHub secret
   # STAGING_SSH_KEY, kept here so it can be set again.

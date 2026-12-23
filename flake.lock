@@ -312,11 +312,11 @@
     },
     "cycling-hub": {
       "locked": {
-        "lastModified": 1798065795,
-        "narHash": "sha256-RLM+5VNIoiAVoyG7GAjdo0pXU0CXI1cf9uh1OtH3SKs=",
+        "lastModified": 1798069550,
+        "narHash": "sha256-MHmQTwc1qXrjHdDyjwLM56a64c7FjyDR4KVJP4MCZkc=",
         "ref": "main",
-        "rev": "36f2b66adda4457345bc9d26ff4229cd6a4ff985",
-        "revCount": 257,
+        "rev": "85083b72031e406fbfbc80c46caa59249ecbbbbb",
+        "revCount": 260,
         "type": "git",
         "url": "ssh://git@github.com/nickhartjes/cycling-hub"
       },

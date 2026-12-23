@@ -12,7 +12,6 @@
       mail = "mailpit-fietshub.hartj.es";
     };
     githubDeployKeyFile = config.age.secrets."homelab-n100-01/github-deploy-key".path;
-    caddyEnvironmentFile = config.age.secrets."homelab-n100-01/caddy-env".path;
     tunnelTokenFile = config.age.secrets."homelab-n100-01/cloudflare-tunnel-token".path;
     # The deploy workflow (GitHub secret STAGING_SSH_KEY; the private half is also
     # in secrets/homelab-n100-01/ci-staging-ssh-key.age, for the owner only).

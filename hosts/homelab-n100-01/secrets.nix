@@ -31,12 +31,6 @@ in {
         owner = "root";
         mode = "400";
       };
-      # Basic auth for the staging sites (caddyEnvironmentFile).
-      "homelab-n100-01/caddy-env" = {
-        file = ../../secrets/homelab-n100-01/caddy-env.age;
-        owner = "root";
-        mode = "400";
-      };
     }
     // lib.optionalAttrs (builtins.pathExists tailscaleKey) {
       "homelab-n100-01/tailscale-authkey" = {
