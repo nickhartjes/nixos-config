@@ -165,4 +165,34 @@ in {
       inputs.cycling-hub.nixosModules.fietshub-staging
     ];
   };
+
+  # CHUWI LarkBox X (N100, 12 GB soldered LPDDR5, 1 TB NVMe). Base system for
+  # now; plan rev 5 makes it the crawler (velomo's Chrome pool).
+  homelab-n100-03 = {
+    system = "x86_64-linux";
+    kind = "server";
+    site = "homelab";
+    platform = "n100";
+    ramGB = 12;
+    roles = [];
+    modules = [
+      ./homelab-n100-03
+      disko.nixosModules.disko
+    ];
+  };
+
+  # CHUWI LarkBox X (N100, 12 GB soldered LPDDR5, 500 GB Samsung 980). Base
+  # system for now; plan rev 5 makes it the support host (zot, observability, Beszel).
+  homelab-n100-04 = {
+    system = "x86_64-linux";
+    kind = "server";
+    site = "homelab";
+    platform = "n100";
+    ramGB = 12;
+    roles = [];
+    modules = [
+      ./homelab-n100-04
+      disko.nixosModules.disko
+    ];
+  };
 }
