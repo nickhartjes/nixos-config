@@ -22,6 +22,7 @@
     communication.discord.enable = lib.mkForce false;
     "3d".bambu-studio.enable = lib.mkForce false;
     "3d".solidcraft.enable = lib.mkForce false;
+    "3d".bimcraft.enable = lib.mkForce false;
     gaming.steam.enable = lib.mkForce false; # x86 game library; pointless in a VM
   };
 

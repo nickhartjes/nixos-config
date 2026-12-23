@@ -43,6 +43,7 @@
       openscad.enable = false;
       freecad.enable = true;
       solidcraft.enable = true;
+      bimcraft.enable = true;
     };
     database = {
       dbeaver.enable = false;

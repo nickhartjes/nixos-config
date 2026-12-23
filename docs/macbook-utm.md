@@ -4,7 +4,7 @@ Same desktop as framework-13 (Mango + DMS + Stylix) on Apple Silicon. Host confi
 `hosts/macbook-utm/`, registry entry in `hosts/registry.nix`.
 
 Left out (no aarch64-linux build; use the macOS apps): T3 Code, Orca, Spotify,
-Slack, Discord, Bambu Studio, Solidcraft, Steam.
+Slack, Discord, Bambu Studio, Solidcraft, BIMCraft, Steam.
 
 ## 1. UTM VM
 
