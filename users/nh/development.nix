@@ -60,8 +60,13 @@ in {
   # oh-my-pi coding agent (flake input `oh-my-pi`), installs the `omp` CLI.
   programs.omp.enable = false;
 
-  # Local Android emulator support (including T3 Code Device panel video stream)
-  home.packages = [pkgs.ffmpeg];
+  home.packages = [
+    # Local Android emulator support (including T3 Code Device panel video stream)
+    pkgs.ffmpeg
+    # A python3 on PATH outside mise-activated shells (git hooks, agent shells),
+    # with the modules cycling-hub's `just validate-goals` needs.
+    (pkgs.python3.withPackages (p: [p.pyyaml p.jsonschema]))
+  ];
 
   home.sessionVariables = {
     ANDROID_HOME = androidSdk;
