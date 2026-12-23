@@ -231,6 +231,14 @@ install-homelab-n100-01 IP EXTRA="/home/nh/.local/state/homelab-n100-01-extra":
         --flake .#homelab-n100-01 \
         root@{{IP}}
 
+# Same for homelab-n100-03 (CHUWI LarkBox X): boot the NixOS live ISO, put your
+# keys on root, then: just install-homelab-n100-03 10.0.x.y
+install-homelab-n100-03 IP EXTRA="/home/nh/.local/state/homelab-n100-03-extra":
+    nix run nixpkgs#nixos-anywhere -- \
+        --extra-files {{EXTRA}} \
+        --flake .#homelab-n100-03 \
+        root@{{IP}}
+
 # Same for the 5900X build host. Boot the NixOS live ISO and set the SSD in
 # hosts/homelab-5900x-01/disko-config.nix first (steps in its default.nix):
 # just install-homelab-5900x-01 10.0.x.y

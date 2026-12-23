@@ -8,6 +8,9 @@ let
   homelab-n100-02 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDtWggZjgd5P93BkTrNUwaeyattrF4ZUgRvHC36fJNOF root@homelab-n100-02";
   # Pre-generated into ~/.local/state/homelab-5900x-01-extra and seeded by
   # `just install-homelab-5900x-01`.
+  # Pre-generated into ~/.local/state/homelab-n100-03-extra and seeded by
+  # `just install-homelab-n100-03`.
+  homelab-n100-03 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDn8vi2GF0U9GqpV5Ku6QEMRC2xPDFfGd7WJmJUTXq11 root@homelab-n100-03";
   homelab-5900x-01 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEH5SkODiKmJGuN5TepvJkM0loDv0ZPPG2wRf7f/pYUD root@homelab-5900x-01";
   # WSL host (desktop): its SSH host key decrypts at activation (hosts/wsl-t3).
   wsl-t3 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAe8BPipVUetn1npXldrwEzBF5Z/VQJiq2VX3mgByP5S root@wsl-t3";
@@ -31,6 +34,7 @@ let
   specdeckSystems = [hetzner-specdeck];
   stagingSystems = [homelab-n100-01];
   ciSystems = [homelab-5900x-01];
+  crawlerSystems = [homelab-n100-03];
 in {
   # Grafana service-account token (export GRAFANA_SA_TOKEN=...) for the Velomo
   # prod observability stack's MCP. Decrypted on framework-13 to nh's home so
@@ -255,6 +259,9 @@ in {
   # homelab-n100-01 (Fietshub staging). Reusable, pre-approved Tailscale auth key
   # tagged tag:staging; the host joins the tailnet by itself with it.
   "homelab-n100-01/tailscale-authkey.age".publicKeys = [framework-13 framework-13-2] ++ stagingSystems;
+  # homelab-n100-03 (crawler). Reusable, pre-approved Tailscale auth key tagged
+  # tag:crawler; until it exists the host joins by hand (hosts/homelab-n100-03/secrets.nix).
+  "homelab-n100-03/tailscale-authkey.age".publicKeys = [framework-13 framework-13-2] ++ crawlerSystems;
   # Wi-Fi fallback (SSID IoT, WPA2) for wpa_supplicant's secretsFile. Contents:
   # iot_psk=<passphrase>
   "homelab-n100-01/wifi.env.age".publicKeys = [framework-13 framework-13-2] ++ stagingSystems;
