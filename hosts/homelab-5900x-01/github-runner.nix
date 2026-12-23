@@ -142,4 +142,12 @@ in {
     ready;
 
   services.github-runners = lib.mapAttrs mkRunner ready;
+
+  # Playwright's Chromium drops its renderers' capabilities (capset) and, with its
+  # namespace sandbox, chroots them; the module's deny list has both, so every new
+  # page crashed ("Target crashed"). Entries after the deny list take these two off
+  # it. Both only take power away from the calling process. As in cycling-hub-runner.nix.
+  systemd.services.github-runner-cresendo-bladmuziek = lib.mkIf (ready ? cresendo-bladmuziek) {
+    serviceConfig.SystemCallFilter = lib.mkAfter ["chroot" "capset"];
+  };
 }
