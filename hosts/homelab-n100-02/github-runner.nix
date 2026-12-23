@@ -11,7 +11,7 @@
   # only the deploy runner stays, because the tailnet policy lets this host reach
   # tag:staging.
   #
-  # Isolation. This box also runs Nod, n8n, Rakazo, Garage and PostgreSQL, much of it
+  # Isolation. This box also runs Nod, Rakazo, Garage and PostgreSQL, much of it
   # on loopback, Docker's bridges and the tailnet. The runner lives in a network
   # namespace of its own (ci-fietshub-9), out to the internet only through a
   # masqueraded veth pair. mangle PREROUTING drops everything from the namespace to a
@@ -229,7 +229,7 @@ in {
         "${resolvConf}:/etc/resolv.conf"
         "${deployHosts}:/etc/hosts"
       ];
-      # Below Nod, n8n and Rakazo: deploys wait, the services don't.
+      # Below Nod and Rakazo: deploys wait, the services don't.
       CPUWeight = 20;
       IOWeight = 20;
       Nice = 10;

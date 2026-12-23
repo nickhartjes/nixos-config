@@ -10,7 +10,6 @@
     ./hardware-configuration.nix
     ./disko-config.nix
     ./configuration.nix
-    ./n8n-backup.nix
     ./static-site.nix
     ./bladmuziek.nix
     ./rakazo.nix
