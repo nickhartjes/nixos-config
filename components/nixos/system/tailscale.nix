@@ -10,7 +10,7 @@ in {
   options.components.system.tailscale = {
     enable = mkEnableOption "Enable Tailscale VPN";
     # No authKey option: a string would land in the world-readable store. Use
-    # services.tailscale.authKeyFile with an agenix path (see velomo-alpha).
+    # services.tailscale.authKeyFile with an agenix path (see homelab-um773-01).
     hostname = mkOption {
       type = types.str;
       default = "";

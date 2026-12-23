@@ -1,10 +1,10 @@
 # Beszel agent on every server (kind = "server" in hosts/registry.nix), like
-# node-exporter.nix. The hub runs in velomo-alpha's docker (velomo scraper repo,
+# node-exporter.nix. The hub runs in homelab-um773-01's docker (velomo scraper repo,
 # infra/compose/beszel.compose.yaml) and connects to each agent over SSH on
 # :45876 by Tailscale IP; its system list is infra/beszel/config.yml there.
 #
 # KEY is the hub's public SSH key (the agent accepts only that hub), not a
-# secret. It comes from velomo-alpha:/var/lib/beszel/hub/id_ed25519. If the
+# secret. It comes from homelab-um773-01:/var/lib/beszel/hub/id_ed25519. If the
 # hub's data is ever lost, it makes a new key: update it here.
 #
 # Reachable on tailscale0 only. The firewall does not trust tailscale0, so the

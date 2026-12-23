@@ -36,13 +36,13 @@ in {
     config.allowUnfree = true;
   };
 
-  # ---- Nix daemon (same shape as velomo-alpha)
+  # ---- Nix daemon (same shape as homelab-um773-01)
   nix = let
     flakeInputs = lib.filterAttrs (_: lib.isType "flake") inputs;
   in {
     settings = {
       experimental-features = ["nix-command" "flakes"];
-      # Not @wheel, matching velomo-alpha: `just deploy` copies closures
+      # Not @wheel, matching homelab-um773-01: `just deploy` copies closures
       # signed with framework-13's key (/etc/nix/signing-key there). nh is
       # still root-equivalent here via docker (see extraGroups), so this is
       # fleet parity rather than a hard boundary on this host.
@@ -98,7 +98,7 @@ in {
   # ---- Tailscale.
   # Inlined on purpose: components.system.tailscale drags in trayscale (a GTK4
   # tray GUI) and a graphical-session user unit, which is wrong for a headless
-  # host. velomo-alpha inlines it for the same reason.
+  # host. homelab-um773-01 inlines it for the same reason.
   services.tailscale = {
     enable = true;
     # Tailscale SSH bypasses sshd (PermitRootLogin, keys, sudo). RunSSH is
@@ -128,7 +128,7 @@ in {
   };
 
   # DEVIATION FROM SPEC: no tailscale-autoconnect oneshot. The spec calls for
-  # velomo-alpha's unit, but that unit reads a tailscale-authkey agenix secret
+  # homelab-um773-01's unit, but that unit reads a tailscale-authkey agenix secret
   # the spec never lists — the spec is self-inconsistent there. Since this host
   # already needs a hands-on session for `claude login` and two OAuth flows, one
   # `tailscale up` costs nothing and removes an authkey secret from the
@@ -155,7 +155,7 @@ in {
 
   # ---- User nh, defined inline.
   # Do NOT import users/nh.nix: it assumes framework-13's keys and a full
-  # home-manager profile. Same reasoning as velomo-alpha.
+  # home-manager profile. Same reasoning as homelab-um773-01.
   users.users.nh = {
     isNormalUser = true;
     description = "nh";

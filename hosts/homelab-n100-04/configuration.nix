@@ -17,7 +17,7 @@ in {
   boot.loader.efi.canTouchEfiVariables = true;
   boot.loader.systemd-boot.configurationLimit = 5;
 
-  # ---- Nix daemon (same shape as hetzner-specdeck)
+  # ---- Nix daemon (same shape as hz-cloud-01)
   nix = let
     flakeInputs = lib.filterAttrs (_: lib.isType "flake") inputs;
   in {

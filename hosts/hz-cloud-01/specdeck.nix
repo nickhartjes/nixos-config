@@ -72,7 +72,7 @@ in {
     };
     script = ''
       printf 'SPECDECK_TURN_SECRET=%s\n' \
-        "$(< ${config.age.secrets."hetzner-specdeck/specdeck-turn-secret".path})" \
+        "$(< ${config.age.secrets."hz-cloud-01/specdeck-turn-secret".path})" \
         > ${envDir}/turn.env
     '';
   };
@@ -99,7 +99,7 @@ in {
     wantedBy = ["multi-user.target"];
     serviceConfig = {
       ExecStart = "${lib.getExe pkgs.cloudflared} tunnel --no-autoupdate run --token-file %d/tunnel-token";
-      LoadCredential = "tunnel-token:${config.age.secrets."hetzner-specdeck/specdeck-tunnel-token".path}";
+      LoadCredential = "tunnel-token:${config.age.secrets."hz-cloud-01/specdeck-tunnel-token".path}";
       DynamicUser = true;
       Restart = "on-failure";
       RestartSec = 5;

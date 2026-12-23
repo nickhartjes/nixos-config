@@ -137,9 +137,9 @@ deploy-all *ARGS:
 deploy-password SYSTEM:
     just deploy {{SYSTEM}} --ask-sudo-password
 
-# Deploy velomo-alpha (production host: doco-cd, zot registry, beszel, scraper-app stack)
+# Deploy homelab-um773-01 (production host: doco-cd, zot registry, beszel, scraper-app stack)
 deploy-velomo:
-    just deploy velomo-alpha
+    just deploy homelab-um773-01
 
 # Build on the Framework and activate on WSL over its Tailscale connection.
 # TARGET can be the MagicDNS name or the WSL node's Tailscale IP.
@@ -215,11 +215,11 @@ install-macbook-utm IP EXTRA="/home/nh/.local/state/macbook-utm-extra":
         --flake .#macbook-utm \
         root@{{IP}}
 
-# Same for the Hetzner Cloud TURN relay. Usage: just install-hetzner-specdeck 2.31.128.103
-install-hetzner-specdeck IP EXTRA="/home/nh/.local/state/hetzner-specdeck-extra":
+# Same for the Hetzner Cloud TURN relay. Usage: just install-hz-cloud-01 2.31.128.103
+install-hz-cloud-01 IP EXTRA="/home/nh/.local/state/hz-cloud-01-extra":
     nix run nixpkgs#nixos-anywhere -- \
         --extra-files {{EXTRA}} \
-        --flake .#hetzner-specdeck \
+        --flake .#hz-cloud-01 \
         root@{{IP}}
 
 # Same for the Fietshub staging N100 at home. Boot the NixOS live ISO, make

@@ -43,7 +43,7 @@ in {
   };
 
   # ---- Identity
-  networking.hostName = "hetzner-specdeck";
+  networking.hostName = "hz-cloud-01";
   time.timeZone = "Europe/Amsterdam";
   i18n.defaultLocale = "en_US.UTF-8";
 
@@ -59,7 +59,7 @@ in {
   };
 
   # ---- Tailscale, inlined for the same reasons as homelab-n100-02. Join once
-  # by hand with `sudo tailscale up`; `just deploy hetzner-specdeck` reaches
+  # by hand with `sudo tailscale up`; `just deploy hz-cloud-01` reaches
   # the host by its tailnet name after that.
   services.tailscale = {
     enable = true;
@@ -103,7 +103,7 @@ in {
     realm = "specdeck";
     # Credentials come from the signalling service (TURN REST API scheme).
     use-auth-secret = true;
-    static-auth-secret-file = config.age.secrets."hetzner-specdeck/specdeck-turn-secret".path;
+    static-auth-secret-file = config.age.secrets."hz-cloud-01/specdeck-turn-secret".path;
     no-cli = true;
     no-tcp = true;
     no-tls = true;

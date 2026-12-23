@@ -23,7 +23,7 @@
   # other lookup keeps going to WSL's DNS proxy. Without resolved, accept-dns
   # would make tailscaled rewrite resolv.conf (a symlink into /mnt/wsl, shared
   # with other distros) and, as the tailnet pushes no global resolvers, break
-  # all non-tailnet lookups (see hosts/velomo-alpha/configuration.nix).
+  # all non-tailnet lookups (see hosts/homelab-um773-01/configuration.nix).
   # The wsl.conf change applies after `wsl --shutdown`.
   wsl.wslConf.network.generateResolvConf = false;
   services.resolved.enable = true;

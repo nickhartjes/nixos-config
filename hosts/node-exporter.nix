@@ -1,7 +1,7 @@
 # Prometheus node_exporter on every server (kind = "server") in
 # hosts/registry.nix. The flake adds it, so it also reaches servers that skip
-# hosts/common (wsl-t3, hetzner-specdeck); personal machines don't get it.
-# The Alloy collector in velomo-alpha's observability stack scrapes :9100 over
+# hosts/common (wsl-t3, hz-cloud-01); personal machines don't get it.
+# The Alloy collector in homelab-um773-01's observability stack scrapes :9100 over
 # the tailnet and remote-writes to Mimir; Grafana reads it from there (velomo scraper repo, infra/observability/config.alloy.prod).
 #
 # Reachable on tailscale0 only. The firewall does not trust tailscale0, so the

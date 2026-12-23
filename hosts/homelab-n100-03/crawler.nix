@@ -1,11 +1,11 @@
 # Crawler role (plan rev 5, phase 6): velomo's Chrome pool. Four headless
-# Chrome containers speak CDP on host ports 9222..9225. velomo-alpha's
+# Chrome containers speak CDP on host ports 9222..9225. homelab-um773-01's
 # scraper-app connects to them over the tailnet with
 #   PLAYWRIGHT_REMOTE_URLS=http://<n100-03 tailnet IP>:9222,...:9225
 # (IP literals: Chrome's /json rejects a Host header that isn't an IP).
 #
 # CDP has no authentication, so:
-#   - only velomo-alpha's tailnet address reaches the ports; the LAN, the rest
+#   - only homelab-um773-01's tailnet address reaches the ports; the LAN, the rest
 #     of the tailnet and IPv6 don't;
 #   - the browsers reach only the public internet: no LAN, no tailnet, no
 #     link-local (they load whatever page a crawl points them at).
@@ -19,7 +19,7 @@
   network = "crawl";
   bridge = "br-crawl";
   subnet = "172.31.222.0/24";
-  # velomo-alpha's tailnet IPv4: the only CDP client.
+  # homelab-um773-01's tailnet IPv4: the only CDP client.
   client = "100.101.241.107";
   firstPort = 9222;
   count = 4;
@@ -48,7 +48,7 @@
       extraOptions = [
         "--network=${network}"
         "--shm-size=2g"
-        # About 1.5 GB each under load on velomo-alpha; four of these fit 12 GB.
+        # About 1.5 GB each under load on homelab-um773-01; four of these fit 12 GB.
         "--memory=2560m"
         "--memory-swap=2560m"
         "--pids-limit=1024"
@@ -90,7 +90,7 @@ in {
   # stack duplicates.
   networking.firewall.extraCommands = let
     ingress = [
-      # CDP from the tailnet: velomo-alpha only.
+      # CDP from the tailnet: homelab-um773-01 only.
       "-i tailscale0 -p tcp -m multiport --dports ${ports} ! -s ${client} -j DROP"
       # CDP from the LAN: nobody. (Loopback stays open, for checks on the host.)
       "-i en+ -p tcp -m multiport --dports ${ports} -j DROP"
@@ -98,7 +98,7 @@ in {
     ingress6 = [
       "-p tcp -m multiport --dports ${ports} -j DROP"
     ];
-    # New connections only: replies to velomo-alpha stay ESTABLISHED.
+    # New connections only: replies to homelab-um773-01 stay ESTABLISHED.
     egress = map (d: "-i ${bridge} -m conntrack --ctstate NEW -d ${d} -j DROP") privateV4;
     egress6 = ["-i ${bridge} -j DROP"];
     apply = cmd: rules:

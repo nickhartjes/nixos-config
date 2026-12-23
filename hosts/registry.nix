@@ -66,7 +66,7 @@ in {
   };
 
   # Minisforum UM773. Minimal homelab server: NixOS + Docker + doco-cd (GitOps).
-  velomo-alpha = {
+  homelab-um773-01 = {
     system = "x86_64-linux";
     kind = "server";
     site = "homelab";
@@ -74,7 +74,7 @@ in {
     ramGB = null;
     roles = ["doco-cd" "zot-registry" "beszel" "scraper-app" "github-runner" "observability"];
     modules = [
-      ./velomo-alpha
+      ./homelab-um773-01
       disko.nixosModules.disko
     ];
   };
@@ -136,7 +136,7 @@ in {
   };
 
   # Hetzner Cloud VM: SpecDeck sharing service (podman) and TURN relay (coturn).
-  hetzner-specdeck = {
+  hz-cloud-01 = {
     system = "x86_64-linux";
     kind = "server";
     site = "hz";
@@ -144,7 +144,7 @@ in {
     ramGB = null;
     roles = ["specdeck" "coturn" "ja-instituut"];
     modules = [
-      ./hetzner-specdeck
+      ./hz-cloud-01
       disko.nixosModules.disko
       inputs.ja-instituut.nixosModules.default
     ];
