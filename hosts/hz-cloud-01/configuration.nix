@@ -58,12 +58,13 @@ in {
     routes = [{Gateway = "fe80::1";}];
   };
 
-  # ---- Tailscale, inlined for the same reasons as homelab-n100-02. Join once
-  # by hand with `sudo tailscale up`; `just deploy hz-cloud-01` reaches
-  # the host by its tailnet name after that.
+  # ---- Tailscale, inlined for the same reasons as homelab-n100-02. Logs in
+  # as tag:cloud with the agenix auth key when logged out; `just deploy
+  # hz-cloud-01` reaches the host by its tailnet name.
   services.tailscale = {
     enable = true;
     extraSetFlags = ["--ssh=false"];
+    authKeyFile = config.age.secrets."hz-cloud-01/tailscale-authkey".path;
   };
 
   # ---- SSH
