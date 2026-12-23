@@ -15,6 +15,16 @@ in {
 
   components.virtualization.docker.enable = true;
 
+  # The hub (and later Alloy) reach this host's own beszel-agent and
+  # node_exporter at its tailnet IP, but from a compose bridge (br-*), not
+  # tailscale0, and the bridges are deliberately untrusted. Open just those
+  # two ports from them, as on homelab-um773-01. -I so they land before
+  # nixos-fw's final refuse rule.
+  networking.firewall.extraCommands = ''
+    ip46tables -I nixos-fw -i br+ -p tcp --dport 9100 -j nixos-fw-accept
+    ip46tables -I nixos-fw -i br+ -p tcp --dport 45876 -j nixos-fw-accept
+  '';
+
   systemd.tmpfiles.rules = [
     "d ${dataDir} 0750 root root - -"
     # Beszel hub data (its SSH key is the one every agent trusts,
