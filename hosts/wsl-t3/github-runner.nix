@@ -56,7 +56,7 @@
       ExecPaths = ["/var/cache/private/github-runner-${name}"];
       Environment =
         [
-          # Run JS actions on Node 24; the runner's node20 externals are missing (as on velomo-alpha).
+          # Run JS actions on Node 24; the runner's node20 externals are missing (as on homelab-um773-01).
           "FORCE_JAVASCRIPT_ACTIONS_TO_NODE24=true"
           # mise's downloaded tools are generic Linux binaries: run them through nix-ld, as in a login shell. A
           # service does not read /etc/set-environment, so the variables are set here.

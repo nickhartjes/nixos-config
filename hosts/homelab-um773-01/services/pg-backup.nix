@@ -52,7 +52,7 @@ in {
     scriptArgs = "%i";
     script = ''
       set -euo pipefail
-      payload=$(jq -n --arg unit "$1" '{text: ("PostgreSQL backup failed on velomo-alpha: " + $unit + ". Inspect journalctl -u " + $unit)}')
+      payload=$(jq -n --arg unit "$1" '{text: ("PostgreSQL backup failed on homelab-um773-01: " + $unit + ". Inspect journalctl -u " + $unit)}')
       # Keep the webhook out of argv and the journal.
       printf 'url = "%s"\n' "$(cat "$CREDENTIALS_DIRECTORY/webhook")" |
         curl --config - --fail --silent --show-error --retry 3 --max-time 30 \

@@ -46,7 +46,7 @@
   };
 
   # ---- Identity ----
-  networking.hostName = "velomo-alpha";
+  networking.hostName = "homelab-um773-01";
   time.timeZone = "Europe/Berlin";
   i18n.defaultLocale = "en_US.UTF-8";
 

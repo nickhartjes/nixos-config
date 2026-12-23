@@ -2,9 +2,9 @@ let
   # Systems
   framework-13 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPh1wLUOuMwH9tCGCRnEJ4lPqex1Ss2aaag6TKc/3hlD nick@hartj.es";
   framework-13-2 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILLBdQCyD8xsKKy5UIUfKS7l+Fl5RQ9yIMR3wGOfL90+ nick@hartj.es";
-  velomo-alpha = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFeRh4DdyxTgGmDYgAaYY8yT5M0MSbRz1yGPi4P/jzWS root@velomo-alpha";
+  homelab-um773-01 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFeRh4DdyxTgGmDYgAaYY8yT5M0MSbRz1yGPi4P/jzWS root@homelab-um773-01";
   homelab-n100-01 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICEBZP0oSAqybarQjln6IZI9YsThTavLOK9V9qiim+K9 root@homelab-n100-01";
-  hetzner-specdeck = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKSsHyxdNXSokBK5Z5cp1CfGVetfKcjl/L61va3dIs5O root@hetzner-specdeck";
+  hz-cloud-01 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKSsHyxdNXSokBK5Z5cp1CfGVetfKcjl/L61va3dIs5O root@hz-cloud-01";
   homelab-n100-02 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDtWggZjgd5P93BkTrNUwaeyattrF4ZUgRvHC36fJNOF root@homelab-n100-02";
   # Pre-generated into ~/.local/state/homelab-5900x-01-extra and seeded by
   # `just install-homelab-5900x-01`.
@@ -32,9 +32,9 @@ let
   macbook-utm = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIESA6PBBq9n32Q+O0hySN6gNsMVVuIwr1elEBxcTRRqt root@macbook-utm";
 
   systems = [framework-13-host];
-  velomoSystems = [velomo-alpha];
+  velomoSystems = [homelab-um773-01];
   nanoclawSystems = [homelab-n100-02];
-  specdeckSystems = [hetzner-specdeck];
+  specdeckSystems = [hz-cloud-01];
   stagingSystems = [homelab-n100-01];
   ciSystems = [homelab-5900x-01];
   crawlerSystems = [homelab-n100-03];
@@ -149,14 +149,14 @@ in {
   "velomo-alpha/catalog-migrate.env.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
   "velomo-alpha/catalog-seed.env.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
   "velomo-alpha/restore.env.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
-  # GitHub Actions runner registration token for Dealdodo/velomo-rebuild on velomo-alpha (services/github-runner.nix),
+  # GitHub Actions runner registration token for Dealdodo/velomo-rebuild on homelab-um773-01 (services/github-runner.nix),
   # for the release workflow's job labelled velomo-catalog-release. Consumed once on first registration. Create:
   #   gh api -X POST /repos/Dealdodo/velomo-rebuild/actions/runners/registration-token --jq .token
   "velomo-alpha/velomo-rebuild-runner-token.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
   # Vexelwall production (nickhartjes/vexelwall deploy/vexelwall-prod.env.example), read by the vexelwall-prod
   # doco-cd stack's compose env_file. Contents: RESEND_API_KEY, MAIL_FROM, STRIPE_WEBHOOK_SECRET, STRIPE_SECRET_KEY.
   # Create: cd secrets && agenix -e velomo-alpha/vexelwall-prod.env.age
-  # Read-only deploy key on nickhartjes/vexelwall (GitHub > Settings > Deploy keys, "doco-cd@velomo-alpha"), so
+  # Read-only deploy key on nickhartjes/vexelwall (GitHub > Settings > Deploy keys, "doco-cd@homelab-um773-01"), so
   # doco-cd can clone a repo outside the Dealdodo org that its token covers (services/doco.nix SSH_PRIVATE_KEY_FILE).
   "velomo-alpha/doco-ssh-key.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
   "velomo-alpha/vexelwall-prod.env.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
@@ -238,10 +238,10 @@ in {
 
   # SpecDeck TURN shared secret (raw value, `openssl rand -hex 32`): signalling
   # signs TURN credentials with it, coturn checks them.
-  "hetzner-specdeck/specdeck-turn-secret.age".publicKeys = [framework-13 framework-13-2] ++ specdeckSystems;
+  "hz-cloud-01/specdeck-turn-secret.age".publicKeys = [framework-13 framework-13-2] ++ specdeckSystems;
   # SpecDeck Cloudflare tunnel token (raw value from the dashboard's install command).
-  "hetzner-specdeck/specdeck-tunnel-token.age".publicKeys = [framework-13 framework-13-2] ++ specdeckSystems;
-  # JA! Instituut website on hetzner-specdeck (hosts/hetzner-specdeck/ja-instituut.nix).
+  "hz-cloud-01/specdeck-tunnel-token.age".publicKeys = [framework-13 framework-13-2] ++ specdeckSystems;
+  # JA! Instituut website on hz-cloud-01 (hosts/hz-cloud-01/ja-instituut.nix).
   # ghcr-token: a GitHub token with only read:packages. staging-env: the
   # environment file from deploy/README.md (2) in the ja-instituut repo.
   "ja-instituut/ghcr-token.age".publicKeys = [framework-13 framework-13-2] ++ specdeckSystems;

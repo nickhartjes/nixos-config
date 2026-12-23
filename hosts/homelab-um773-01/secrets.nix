@@ -2,6 +2,11 @@
   # /run/agenix.d is 0751, so each file's own mode decides who can read it.
   # doco-cd and zot run as root in their containers; compose env_files are
   # read by doco-cd. So 0400 root is enough for almost everything.
+  #
+  # The secret names (and so /run/agenix/velomo-alpha/...) keep the host's old
+  # name: compose files in Dealdodo/scraper, velomo-rebuild,
+  # velomo-scraper-rebuild and nickhartjes/vexelwall mount these paths, and
+  # the runner label `velomo-alpha` stays for the same reason.
   users.groups.velomo-secrets.gid = 990;
 
   age.secrets = {

@@ -34,7 +34,7 @@
     traders.url = "git+ssh://git@github.com/nickhartjes/traders?ref=main";
 
     # JA! Instituut website: the NixOS module from the repo's deploy/ flake
-    # (hetzner-specdeck). `nix flake update ja-instituut` picks up module changes;
+    # (hz-cloud-01). `nix flake update ja-instituut` picks up module changes;
     # site releases don't need it.
     ja-instituut = {
       url = "git+ssh://git@github.com/nickhartjes/ja-instituut?dir=deploy";
@@ -52,7 +52,7 @@
     bladmuziek.url = "git+ssh://git@github.com/nickhartjes/cresendo-bladmuziek?dir=deploy";
 
     # SpecDeck app (HM). Tracks main on GitHub; `nix flake update specdeck`
-    # after a release. hetzner-specdeck runs the release image instead.
+    # after a release. hz-cloud-01 runs the release image instead.
     specdeck = {
       url = "github:nickhartjes/specdeck";
       inputs.nixpkgs.follows = "nixpkgs";

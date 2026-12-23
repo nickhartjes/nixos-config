@@ -236,7 +236,7 @@ in {
       MemoryHigh = "512M";
       MemoryMax = "1G";
       Environment = [
-        # Run JS actions on Node 24; the runner's node20 externals are missing (as on velomo-alpha).
+        # Run JS actions on Node 24; the runner's node20 externals are missing (as on homelab-um773-01).
         "FORCE_JAVASCRIPT_ACTIONS_TO_NODE24=true"
         "XDG_CACHE_HOME=${cache}/xdg"
       ];

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Fills the new catalog's agenix files for velomo-alpha (velomo-rebuild docs/shadow-run.md, step 3) without showing a
-# value. Run from anywhere in this repository on a machine whose key decrypts velomo-alpha's secrets:
+# Fills the new catalog's agenix files for homelab-um773-01 (velomo-rebuild docs/shadow-run.md, step 3) without showing a
+# value. Run from anywhere in this repository on a machine whose key decrypts homelab-um773-01's secrets:
 #   scripts/velomo-catalog-secrets.sh
 #
 # 1. Generates, once, the values no outside service gives and keeps them in catalog-db-roles.env beside the database
@@ -18,7 +18,7 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)/secrets"
 
-dir=velomo-alpha
+dir=velomo-alpha  # agenix names keep the old host name (hosts/homelab-um773-01/secrets.nix)
 roles=$dir/catalog-db-roles.env.age
 
 # agenix warns about its rules file on stderr; the values only ever travel through pipes.

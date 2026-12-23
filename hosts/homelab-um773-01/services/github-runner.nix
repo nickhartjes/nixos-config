@@ -15,7 +15,7 @@
   #
   # Why: Cloudflare's 100 MB per-request body limit rejects Spring Boot
   # dependency layers when buildx pushes to registry.velomo.nl. Running
-  # the publish job on velomo-alpha itself lets it push to 127.0.0.1:5000
+  # the publish job on homelab-um773-01 itself lets it push to 127.0.0.1:5000
   # (zot's loopback bind), bypassing Cloudflare entirely.
   #
   # The registration token in tokenFile is consumed once on first
@@ -66,7 +66,7 @@
 
   # Self-hosted GitHub Actions runner for the Dealdodo/frontend repo.
   #
-  # Why a second runner (not org-scoped): velomo-alpha's existing runner is
+  # Why a second runner (not org-scoped): homelab-um773-01's existing runner is
   # repo-scoped to Dealdodo/scraper. Per-repo runners require one registration
   # token per repo, so the simplest path to handle the frontend repo is a
   # second runner service with its own agenix secret.
