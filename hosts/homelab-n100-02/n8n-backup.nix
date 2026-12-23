@@ -1,9 +1,4 @@
-{
-  config,
-  pkgs,
-  ...
-}: let
-  docker = "${config.virtualisation.docker.package}/bin/docker";
+{pkgs, ...}: let
   # Both workstation keys can recover a lost host; the host key permits
   # automated verification without storing another private key.
   recipients = pkgs.writeText "n8n-backup-recipients" ''
@@ -30,19 +25,20 @@ in {
       archive="$STATE_DIRECTORY/$(date -u +%Y-%m-%dT%H-%M-%SZ).tar.age"
       restart=false
       cleanup() {
-        if "$restart"; then ${docker} start n8n >/dev/null; fi
+        if "$restart"; then systemctl start docker-n8n.service; fi
         rm -f "$archive.partial"
       }
       trap cleanup EXIT
-      running=$(${docker} inspect -f '{{.State.Running}}' n8n)
-      if [ "$running" = true ]; then
+      # Through systemd, not docker: the container runs with --rm, so `docker stop`
+      # removes it and `docker start` cannot bring it back.
+      if systemctl is-active --quiet docker-n8n.service; then
         restart=true
-        ${docker} stop --time 60 n8n >/dev/null
+        systemctl stop docker-n8n.service
       fi
       # Stop writes so SQLite, its WAL and the credential key agree.
       tar -C /var/lib/n8n -cf - . | age -R ${recipients} -o "$archive.partial"
       if "$restart"; then
-        ${docker} start n8n >/dev/null
+        systemctl start docker-n8n.service
         restart=false
       fi
       # Verify decryption and SQLite in a private, temporary directory.
