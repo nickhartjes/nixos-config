@@ -181,15 +181,15 @@ in {
     ];
   };
 
-  # CHUWI LarkBox X (N100, 12 GB soldered LPDDR5, 500 GB Samsung 980). Base
-  # system for now; plan rev 5 makes it the support host (zot, observability, Beszel).
+  # CHUWI LarkBox X (N100, 12 GB soldered LPDDR5, 500 GB Samsung 980). The
+  # support host: Beszel hub, then observability and zot (hosts/homelab-n100-04/support.nix).
   homelab-n100-04 = {
     system = "x86_64-linux";
     kind = "server";
     site = "homelab";
     platform = "n100";
     ramGB = 12;
-    roles = [];
+    roles = ["support"];
     modules = [
       ./homelab-n100-04
       disko.nixosModules.disko

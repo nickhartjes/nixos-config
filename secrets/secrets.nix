@@ -77,7 +77,8 @@ in {
   "wsl-t3/velomo-scraper-rebuild-runner-token.age".publicKeys = [framework-13 framework-13-2 wsl-t3];
 
   "velomo-alpha/tailscale-authkey.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
-  "velomo-alpha/doco-git-token.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
+  # Also homelab-n100-04: its doco-cd polls Dealdodo/scraper for the support stacks (hosts/homelab-n100-04/support.nix).
+  "velomo-alpha/doco-git-token.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems ++ infraSystems;
   "velomo-alpha/zot-htpasswd.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
   "velomo-alpha/cloudflared-registry-token.env.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
   # Single public-ingress tunnel (reuses the registry tunnel token) feeding Caddy.
