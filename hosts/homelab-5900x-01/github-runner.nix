@@ -22,7 +22,35 @@
   runners = {
     velomo-rebuild = "Dealdodo/velomo-rebuild";
     velomo-scraper-rebuild = "Dealdodo/velomo-scraper-rebuild";
+    cresendo-bladmuziek = "nickhartjes/cresendo-bladmuziek";
   };
+  # What Playwright's downloaded Chromium links to, for nix-ld. On Ubuntu
+  # `playwright install --with-deps` gets these from apt.
+  chromiumLibs = with pkgs; [
+    alsa-lib
+    at-spi2-atk
+    at-spi2-core
+    atk
+    cairo
+    cups
+    dbus
+    expat
+    glib
+    libdrm
+    libgbm
+    libx11
+    libxcb
+    libxcomposite
+    libxdamage
+    libxext
+    libxfixes
+    libxkbcommon
+    libxrandr
+    nspr
+    nss
+    pango
+    systemd # libudev
+  ];
   tokenFile = name: ../../secrets/homelab-5900x-01 + "/${name}-runner-token.age";
   secretName = name: "homelab-5900x-01/${name}-runner-token";
   ready = lib.filterAttrs (name: _: builtins.pathExists (tokenFile name)) runners;
@@ -82,7 +110,7 @@
           # nix-ld (hosts/common), as in a login shell. A service does not read
           # /etc/set-environment, so the variables are set here.
           "NIX_LD=${config.environment.variables.NIX_LD}"
-          "NIX_LD_LIBRARY_PATH=${config.environment.variables.NIX_LD_LIBRARY_PATH}"
+          "NIX_LD_LIBRARY_PATH=${config.environment.variables.NIX_LD_LIBRARY_PATH}${lib.optionalString (name == "cresendo-bladmuziek") ":${lib.makeLibraryPath chromiumLibs}"}"
           "GRADLE_USER_HOME=${cache}/gradle"
           # Tools that cache under ~/.cache would reach for /.cache, read-only here.
           "XDG_CACHE_HOME=${cache}/xdg"
@@ -93,7 +121,9 @@
           "MISE_PYTHON_COMPILE=false"
         ]
         # Persist the frontend's npm cache between jobs and restarts.
-        ++ lib.optional (name == "velomo-scraper-rebuild") "npm_config_cache=${cache}/npm";
+        ++ lib.optional (name == "velomo-scraper-rebuild") "npm_config_cache=${cache}/npm"
+        # Playwright checks for its libraries with ldd, which does not know nix-ld.
+        ++ lib.optional (name == "cresendo-bladmuziek") "PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1";
     };
   };
 in {
@@ -102,13 +132,14 @@ in {
   # Testcontainers waits for (see hosts/wsl-t3/default.nix).
   virtualisation.docker.logDriver = "local";
 
-  age.secrets = lib.mapAttrs' (name: _:
-    lib.nameValuePair (secretName name) {
-      file = tokenFile name;
-      # The runner module copies tokenFile in a root ExecStartPre ("+"), so root may own it.
-      mode = "400";
-    })
-  ready;
+  age.secrets =
+    lib.mapAttrs' (name: _:
+      lib.nameValuePair (secretName name) {
+        file = tokenFile name;
+        # The runner module copies tokenFile in a root ExecStartPre ("+"), so root may own it.
+        mode = "400";
+      })
+    ready;
 
   services.github-runners = lib.mapAttrs mkRunner ready;
 }

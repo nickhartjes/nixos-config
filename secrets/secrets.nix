@@ -247,6 +247,7 @@ in {
   #   gh api -X POST /repos/Dealdodo/<repo>/actions/runners/registration-token --jq .token
   "homelab-5900x-01/velomo-rebuild-runner-token.age".publicKeys = [framework-13 framework-13-2] ++ ciSystems;
   "homelab-5900x-01/velomo-scraper-rebuild-runner-token.age".publicKeys = [framework-13 framework-13-2] ++ ciSystems;
+  "homelab-5900x-01/cresendo-bladmuziek-runner-token.age".publicKeys = [framework-13 framework-13-2] ++ ciSystems;
   # Registration token for the cycling-hub runners (hosts/homelab-5900x-01/cycling-hub-runner.nix):
   #   gh api -X POST /repos/nickhartjes/cycling-hub/actions/runners/registration-token --jq .token
   "homelab-5900x-01/cycling-hub-runner-token.age".publicKeys = [framework-13 framework-13-2] ++ ciSystems;
