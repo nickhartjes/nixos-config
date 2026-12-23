@@ -166,15 +166,15 @@ in {
     ];
   };
 
-  # CHUWI LarkBox X (N100, 12 GB soldered LPDDR5, 1 TB NVMe). Base system for
-  # now; plan rev 5 makes it the crawler (velomo's Chrome pool).
+  # CHUWI LarkBox X (N100, 12 GB soldered LPDDR5, 1 TB NVMe). The crawler:
+  # velomo's Chrome pool (hosts/homelab-n100-03/crawler.nix).
   homelab-n100-03 = {
     system = "x86_64-linux";
     kind = "server";
     site = "homelab";
     platform = "n100";
     ramGB = 12;
-    roles = [];
+    roles = ["chrome-pool"];
     modules = [
       ./homelab-n100-03
       disko.nixosModules.disko
