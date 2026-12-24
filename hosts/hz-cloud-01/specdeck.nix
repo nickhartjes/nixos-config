@@ -25,8 +25,9 @@
   # opening it on tailscale0 only, socat's range= accepting only tailnet
   # (CGNAT) peers, and the unit's IPAddressAllow. Not published on the
   # tailnet address directly: podman's DNAT bypasses the INPUT firewall, and
-  # binding the tailnet IP would make the public service wait for tailscaled. The Alloy collector in the observability stack scrapes
-  # 100.108.106.96:9464 (the tailnet policy allows it, as for :9100).
+  # binding the tailnet IP would make the public service wait for tailscaled.
+  # The Alloy collector in the observability stack scrapes 100.108.106.96:9464
+  # (the tailnet policy allows it, as for :9100).
   metricsPort = 9464;
   metricsLoopbackPort = 19464;
   envDir = "/run/specdeck-env";
@@ -114,9 +115,12 @@ in {
     wantedBy = ["multi-user.target"];
     serviceConfig = {
       ExecStart = "${lib.getExe pkgs.socat} -T 60 TCP4-LISTEN:${toString metricsPort},fork,reuseaddr,max-children=8,range=100.64.0.0/10 TCP4:127.0.0.1:${toString metricsLoopbackPort}";
-      # Tailnet peers and the loopback hop to the container, nothing else.
+      # Tailnet peers and the hop to the container, nothing else. podman
+      # publishes 127.0.0.1:19464 by DNAT to the container's address on its
+      # default network, and this filter sees the address after that, so the
+      # network (podman0, 10.88.0.0/16) must be allowed as well as loopback.
       IPAddressDeny = "any";
-      IPAddressAllow = ["localhost" "100.64.0.0/10"];
+      IPAddressAllow = ["localhost" "100.64.0.0/10" "10.88.0.0/16"];
       DynamicUser = true;
       Restart = "always";
       RestartSec = 5;
