@@ -137,7 +137,7 @@ deploy-all *ARGS:
 deploy-password SYSTEM:
     just deploy {{SYSTEM}} --ask-sudo-password
 
-# Deploy homelab-um773-01 (production host: doco-cd, zot registry, beszel, scraper-app stack)
+# Deploy homelab-um773-01 (production host: doco-cd, the velomo stacks, the Alloy agent)
 deploy-velomo:
     just deploy homelab-um773-01
 
@@ -145,6 +145,44 @@ deploy-velomo:
 # TARGET can be the MagicDNS name or the WSL node's Tailscale IP.
 deploy-wsl TARGET="wsl-t3":
     just deploy wsl-t3 --target-host nh@{{TARGET}}
+
+# Watch the crawler's Chrome pool (hosts/homelab-n100-03/crawler.nix). CDP is
+# open to homelab-um773-01 only, so this tunnels the four ports over SSH to
+# localhost:9222-9225, lists each container's open tabs, and keeps the tunnel
+# up until Ctrl-C. Then, in a local Chrome: chrome://inspect/#devices,
+# Configure..., add localhost:9222 to localhost:9225, and "inspect" a tab for
+# a live view. Look, don't click or type: the scraper drives those pages.
+crawler-inspect HOST="100.93.153.84":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # Check the host key against the one pinned in secrets/secrets.nix, so a
+    # fresh laptop needs no known_hosts entry and no trust-on-first-use.
+    key=$(sed -n 's/^ *homelab-n100-03 = "\(ssh-[^"]*\)";.*/\1/p' secrets/secrets.nix)
+    [ -n "$key" ] || { echo "no homelab-n100-03 key in secrets/secrets.nix" >&2; exit 1; }
+    kh=$(mktemp)
+    echo "{{HOST}} $key" > "$kh"
+    ssh -N -o ExitOnForwardFailure=yes -o UserKnownHostsFile="$kh" \
+        -L 9222:127.0.0.1:9222 -L 9223:127.0.0.1:9223 \
+        -L 9224:127.0.0.1:9224 -L 9225:127.0.0.1:9225 \
+        nh@{{HOST}} &
+    tunnel=$!
+    trap 'kill $tunnel 2>/dev/null || true; rm -f "$kh"' EXIT
+    trap 'exit 0' INT TERM
+    for _ in $(seq 1 20); do
+        curl -sf -o /dev/null http://127.0.0.1:9222/json/version && break
+        kill -0 $tunnel 2>/dev/null || { echo "tunnel to {{HOST}} failed" >&2; exit 1; }
+        sleep 0.5
+    done
+    for port in 9222 9223 9224 9225; do
+        echo "== chromium-$((port - 9221)) (localhost:$port)"
+        curl -sf "http://127.0.0.1:$port/json/list" \
+            | jq -r '.[] | select(.type == "page") | "  \(.url)"' \
+            || echo "  (no answer)"
+    done
+    echo
+    echo "Tunnel is up. chrome://inspect/#devices -> Configure... -> add localhost:9222..9225."
+    echo "Ctrl-C closes the tunnel."
+    wait $tunnel
 
 # Update flake
 update:
