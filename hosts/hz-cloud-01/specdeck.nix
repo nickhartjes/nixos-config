@@ -19,11 +19,13 @@
   port = 8080;
   turnPort = 3478;
   # Prometheus metrics (SPECDECK_METRICS_LISTEN). The container publishes
-  # them on loopback only; specdeck-metrics-tailnet below passes them on at
-  # metricsPort, which the firewall opens on tailscale0 only. Not published
-  # on the tailnet address directly: podman's DNAT bypasses the INPUT
-  # firewall, and binding the tailnet IP would make the public service wait
-  # for tailscaled. The Alloy collector in the observability stack scrapes
+  # them on loopback only (metricsLoopbackPort); specdeck-metrics-tailnet
+  # below passes them on at metricsPort. That listener binds all IPv4
+  # addresses, so what keeps it off the internet is, in layers: the firewall
+  # opening it on tailscale0 only, socat's range= accepting only tailnet
+  # (CGNAT) peers, and the unit's IPAddressAllow. Not published on the
+  # tailnet address directly: podman's DNAT bypasses the INPUT firewall, and
+  # binding the tailnet IP would make the public service wait for tailscaled. The Alloy collector in the observability stack scrapes
   # 100.108.106.96:9464 (the tailnet policy allows it, as for :9100).
   metricsPort = 9464;
   metricsLoopbackPort = 19464;
@@ -111,7 +113,10 @@ in {
     wants = ["network-online.target"];
     wantedBy = ["multi-user.target"];
     serviceConfig = {
-      ExecStart = "${lib.getExe pkgs.socat} TCP-LISTEN:${toString metricsPort},fork,reuseaddr TCP:127.0.0.1:${toString metricsLoopbackPort}";
+      ExecStart = "${lib.getExe pkgs.socat} -T 60 TCP4-LISTEN:${toString metricsPort},fork,reuseaddr,max-children=8,range=100.64.0.0/10 TCP4:127.0.0.1:${toString metricsLoopbackPort}";
+      # Tailnet peers and the loopback hop to the container, nothing else.
+      IPAddressDeny = "any";
+      IPAddressAllow = ["localhost" "100.64.0.0/10"];
       DynamicUser = true;
       Restart = "always";
       RestartSec = 5;
