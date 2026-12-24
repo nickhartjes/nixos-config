@@ -30,6 +30,10 @@ in {
     # Beszel hub data (its SSH key is the one every agent trusts,
     # hosts/beszel-agent.nix). Copied from homelab-um773-01 at the move.
     "d /var/lib/beszel/hub 0750 root root - -"
+    # The observability stack's data, one directory per service (rustfs,
+    # loki, tempo, mimir, grafana, alertmanager, alloy). Copied from
+    # homelab-um773-01's volumes at the move, owners kept.
+    "d /var/lib/observability 0750 root root - -"
   ];
 
   # Same reason as on homelab-um773-01: the /run/agenix bind mount pins one
