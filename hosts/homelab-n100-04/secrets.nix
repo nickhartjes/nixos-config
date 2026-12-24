@@ -53,5 +53,12 @@ in {
         owner = "root";
         mode = "400";
       };
+      # zot's Logto app ({"clientid", "clientsecret"}) for the UI's
+      # "Sign in with Logto" (Dealdodo/scraper infra/zot/zot-config.json).
+      "homelab-n100-04/zot-oidc-credentials.json" = {
+        file = ../../secrets/homelab-n100-04/zot-oidc-credentials.json.age;
+        owner = "root";
+        mode = "400";
+      };
     };
 }
