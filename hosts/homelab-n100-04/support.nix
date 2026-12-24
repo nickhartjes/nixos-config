@@ -34,6 +34,8 @@ in {
     # loki, tempo, mimir, grafana, alertmanager, alloy). Copied from
     # homelab-um773-01's volumes at the move, owners kept.
     "d /var/lib/observability 0750 root root - -"
+    # zot's registry storage, copied from homelab-um773-01's zot_data volume.
+    "d /var/lib/zot 0750 root root - -"
   ];
 
   # Same reason as on homelab-um773-01: the /run/agenix bind mount pins one

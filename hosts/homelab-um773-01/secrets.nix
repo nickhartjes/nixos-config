@@ -26,8 +26,8 @@
       owner = "root";
       mode = "400";
     };
-    # htpasswd for zot registry (bind-mounted into the zot container, which
-    # runs as root).
+    # htpasswd for zot registry. zot runs on homelab-n100-04 now (which
+    # decrypts the same file); kept here as the rollback.
     "velomo-alpha/zot-htpasswd" = {
       file = ../../secrets/velomo-alpha/zot-htpasswd.age;
       owner = "root";
