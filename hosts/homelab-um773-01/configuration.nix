@@ -155,11 +155,9 @@
     # Docker-published ports bypass this firewall (DNAT runs first). The
     # docker component binds them to 127.0.0.1 unless a mapping names an IP.
 
-    # node_exporter (hosts/node-exporter.nix) for the obs-alloy container and
-    # beszel-agent (hosts/beszel-agent.nix) for the beszel-hub container: they
-    # sit on compose bridges (br-*), which are deliberately not trusted, so
-    # open just :9100 and :45876 from those bridges. -I so they land before
-    # nixos-fw's final refuse rule.
+    # node_exporter and beszel-agent are scraped by homelab-n100-04 over
+    # tailscale0 (their own modules open them there); no container here
+    # needs them, so the compose bridges get nothing.
     #
     # 5433: the catalog database for Grafana on homelab-n100-04, through the
     # obs-db-proxy container (Dealdodo/scraper infra/compose/
@@ -180,8 +178,6 @@
         '')
         rules;
     in ''
-      ip46tables -I nixos-fw -i br+ -p tcp --dport 9100 -j nixos-fw-accept
-      ip46tables -I nixos-fw -i br+ -p tcp --dport 45876 -j nixos-fw-accept
       ${apply "iptables" dbProxy}
       ${apply "ip6tables" ["-p tcp --dport 5433 -j DROP"]}
     '';
