@@ -91,14 +91,16 @@ in {
   "velomo-alpha/doco-docker-config.json.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
   # Observability (LGTM) stack: dedicated RustFS root + scoped creds and the
   # Grafana break-glass admin password. Loaded by doco-cd via the
-  # observability stack's env_files entry in .doco-cd.yaml.
-  "velomo-alpha/observability.env.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
+  # observability stack's env_files entry: the full stack on homelab-n100-04
+  # (.doco-cd.support.yaml), the agent on homelab-um773-01 (.doco-cd.yaml).
+  "velomo-alpha/observability.env.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems ++ infraSystems;
   # Slack incoming-webhook URL for Alertmanager (read via slack_api_url_file).
   # File contents are the bare URL; bind-mounted into the alertmanager container.
-  "velomo-alpha/alertmanager-slack-url.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
+  # Also homelab-um773-01's pg-backup failure hook.
+  "velomo-alpha/alertmanager-slack-url.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems ++ infraSystems;
   # healthchecks.io ping URL of the check velomo-catalog, for Alertmanager's Watchdog heartbeat (read via url_file).
   # File contents are the bare URL; bind-mounted into the alertmanager container.
-  "velomo-alpha/healthchecks-ping-url.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
+  "velomo-alpha/healthchecks-ping-url.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems ++ infraSystems;
 
   # Self-hosted GitHub Actions runner registration token for the
   # Dealdodo/frontend repo. Consumed once on first registration; after

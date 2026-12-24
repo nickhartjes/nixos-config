@@ -25,5 +25,25 @@ in {
         owner = "root";
         mode = "400";
       };
+      # The observability stack (Dealdodo/scraper infra/support), moved here
+      # from homelab-um773-01, with that host's secrets: the env file doco-cd
+      # loads (RustFS credentials, Grafana admin and OIDC, catalog_monitor),
+      # and the two URLs Alertmanager reads from files. The alertmanager image
+      # runs as nobody (65534, the same uid on the host).
+      "homelab-n100-04/observability.env" = {
+        file = ../../secrets/velomo-alpha/observability.env.age;
+        owner = "root";
+        mode = "400";
+      };
+      "homelab-n100-04/alertmanager-slack-url" = {
+        file = ../../secrets/velomo-alpha/alertmanager-slack-url.age;
+        owner = "nobody";
+        mode = "400";
+      };
+      "homelab-n100-04/healthchecks-ping-url" = {
+        file = ../../secrets/velomo-alpha/healthchecks-ping-url.age;
+        owner = "nobody";
+        mode = "400";
+      };
     };
 }

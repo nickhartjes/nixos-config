@@ -152,8 +152,6 @@
     # tailscale0 is not trusted: every tailnet node (homelab-n100-02 included)
     # gets only the ports listed here. 22 is open on all interfaces.
     allowedTCPPorts = [22];
-    # 3300: Grafana, bound to the tailnet IP only.
-    interfaces.tailscale0.allowedTCPPorts = [3300];
     # Docker-published ports bypass this firewall (DNAT runs first). The
     # docker component binds them to 127.0.0.1 unless a mapping names an IP.
 
@@ -162,9 +160,30 @@
     # sit on compose bridges (br-*), which are deliberately not trusted, so
     # open just :9100 and :45876 from those bridges. -I so they land before
     # nixos-fw's final refuse rule.
-    extraCommands = ''
+    #
+    # 5433: the catalog database for Grafana on homelab-n100-04, through the
+    # obs-db-proxy container (Dealdodo/scraper infra/compose/
+    # observability.compose.yaml), published on the tailnet IP. Docker's DNAT
+    # and tailscaled's ts-forward ACCEPT both skip nixos-fw and DOCKER-USER,
+    # so mangle PREROUTING (which runs first and which the NixOS firewall
+    # doesn't flush) admits homelab-n100-04 only. The rules are removed and
+    # re-added so a reload doesn't stack duplicates.
+    extraCommands = let
+      dbProxy = [
+        "-i tailscale0 -p tcp --dport 5433 ! -s 100.87.171.44 -j DROP"
+        "! -i tailscale0 -p tcp --dport 5433 -j DROP"
+      ];
+      apply = cmd: rules:
+        lib.concatMapStrings (r: ''
+          while ${cmd} -t mangle -D PREROUTING ${r} 2>/dev/null; do :; done
+          ${cmd} -t mangle -A PREROUTING ${r}
+        '')
+        rules;
+    in ''
       ip46tables -I nixos-fw -i br+ -p tcp --dport 9100 -j nixos-fw-accept
       ip46tables -I nixos-fw -i br+ -p tcp --dport 45876 -j nixos-fw-accept
+      ${apply "iptables" dbProxy}
+      ${apply "ip6tables" ["-p tcp --dport 5433 -j DROP"]}
     '';
   };
 
