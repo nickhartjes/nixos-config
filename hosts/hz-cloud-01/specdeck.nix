@@ -18,6 +18,15 @@
   image = "ghcr.io/nickhartjes/specdeck-server:1";
   port = 8080;
   turnPort = 3478;
+  # Prometheus metrics (SPECDECK_METRICS_LISTEN). The container publishes
+  # them on loopback only; specdeck-metrics-tailnet below passes them on at
+  # metricsPort, which the firewall opens on tailscale0 only. Not published
+  # on the tailnet address directly: podman's DNAT bypasses the INPUT
+  # firewall, and binding the tailnet IP would make the public service wait
+  # for tailscaled. The Alloy collector in the observability stack scrapes
+  # 100.108.106.96:9464 (the tailnet policy allows it, as for :9100).
+  metricsPort = 9464;
+  metricsLoopbackPort = 19464;
   envDir = "/run/specdeck-env";
 
   # Which release is running: the image's OCI version label, its digest, and
@@ -36,12 +45,16 @@ in {
   virtualisation.oci-containers.containers.specdeck-server = {
     inherit image;
     # Only reachable through cloudflared on this host.
-    ports = ["127.0.0.1:${toString port}:8080"];
+    ports = [
+      "127.0.0.1:${toString port}:8080"
+      "127.0.0.1:${toString metricsLoopbackPort}:9464"
+    ];
     environment = {
       SPECDECK_TURN_URLS = "turn:turn.hartj.es:${toString turnPort}?transport=udp";
       # cloudflared is the one proxy in front; it sets X-Forwarded-For.
       SPECDECK_TRUSTED_PROXIES = "1";
       RUST_LOG = "info";
+      SPECDECK_METRICS_LISTEN = "0.0.0.0:9464";
     };
     # SPECDECK_TURN_SECRET, written by specdeck-server-env below.
     environmentFiles = ["${envDir}/turn.env"];
@@ -88,6 +101,31 @@ in {
   };
 
   environment.systemPackages = [specdeck-version];
+
+  # Metrics to the tailnet: a plain listener, so the NixOS firewall applies
+  # (open on tailscale0 only, like node_exporter's :9100). Nothing depends on
+  # it, so the public service never waits for it or for Tailscale.
+  systemd.services.specdeck-metrics-tailnet = {
+    description = "SpecDeck metrics on the tailnet";
+    after = ["network-online.target" "podman-specdeck-server.service"];
+    wants = ["network-online.target"];
+    wantedBy = ["multi-user.target"];
+    serviceConfig = {
+      ExecStart = "${lib.getExe pkgs.socat} TCP-LISTEN:${toString metricsPort},fork,reuseaddr TCP:127.0.0.1:${toString metricsLoopbackPort}";
+      DynamicUser = true;
+      Restart = "always";
+      RestartSec = 5;
+      CapabilityBoundingSet = "";
+      NoNewPrivileges = true;
+      PrivateDevices = true;
+      ProtectHome = true;
+      ProtectSystem = "strict";
+      ProtectKernelModules = true;
+      ProtectKernelTunables = true;
+      RestrictAddressFamilies = ["AF_INET" "AF_INET6"];
+    };
+  };
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [metricsPort];
 
   # Remote-managed tunnel: its routes live in the Cloudflare dashboard, so this
   # only needs the token. services.cloudflared only supports locally-managed
