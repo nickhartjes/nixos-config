@@ -23,6 +23,8 @@
     velomo-rebuild = "Dealdodo/velomo-rebuild";
     velomo-scraper-rebuild = "Dealdodo/velomo-scraper-rebuild";
     cresendo-bladmuziek = "nickhartjes/cresendo-bladmuziek";
+    # Builds, smoke-tests and publishes the Docker image as well.
+    vexelwall = "nickhartjes/vexelwall";
   };
   # What Playwright's downloaded Chromium links to, for nix-ld. On Ubuntu
   # `playwright install --with-deps` gets these from apt.
@@ -74,23 +76,26 @@
 
     # The build brings its own tools through mise (Java, hk and the linters);
     # these are what the workflow and mise need around them.
-    extraPackages = with pkgs; [
-      bash
-      docker
-      git
-      # ldd: mise-action uses it to tell glibc from musl.
-      glibc.bin
-      unzip
-      gnutar
-      gzip
-      xz
-      curl
-      coreutils
-      gnused
-      gnugrep
-      findutils
-      which
-    ];
+    extraPackages = with pkgs;
+      [
+        bash
+        docker
+        git
+        # ldd: mise-action uses it to tell glibc from musl.
+        glibc.bin
+        unzip
+        gnutar
+        gzip
+        xz
+        curl
+        coreutils
+        gnused
+        gnugrep
+        findutils
+        which
+      ]
+      # The C compiler, linker and ar for Rust; rustup brings the rest.
+      ++ lib.optionals (name == "vexelwall") [gcc binutils];
 
     serviceOverrides = {
       SupplementaryGroups = ["docker"];
@@ -102,6 +107,12 @@
       CPUWeight = 20;
       IOWeight = 20;
       Nice = 10;
+      # The module's 0066 would carry over into images built from the checkout, whose
+      # server runs as another user and could not read its files.
+      UMask =
+        if name == "vexelwall"
+        then "0022"
+        else "0066";
       Environment =
         [
           # Run JS actions on Node 24; the runner's node20 externals are missing.
@@ -122,6 +133,13 @@
         ]
         # Persist the frontend's npm cache between jobs and restarts.
         ++ lib.optional (name == "velomo-scraper-rebuild") "npm_config_cache=${cache}/npm"
+        # Rust's toolchain, crates and build output, kept on disk: the work directory is in
+        # RAM and is cleaned on every start.
+        ++ lib.optionals (name == "vexelwall") [
+          "RUSTUP_HOME=${cache}/rustup"
+          "CARGO_HOME=${cache}/cargo"
+          "CARGO_TARGET_DIR=${cache}/target"
+        ]
         # Playwright checks for its libraries with ldd, which does not know nix-ld.
         ++ lib.optional (name == "cresendo-bladmuziek") "PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1";
     };
