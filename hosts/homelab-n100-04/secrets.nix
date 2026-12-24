@@ -46,8 +46,9 @@ in {
         mode = "400";
       };
       # zot's htpasswd (Dealdodo/scraper infra/support/zot.compose.yaml),
-      # homelab-um773-01's file: the registry moved here with its users. The
-      # zot image runs as root.
+      # homelab-um773-01's file: the registry moved here with its users.
+      # Users: ci-pusher (push and pull) and nick (read-only, the web UI's
+      # password login). The zot image runs as root.
       "homelab-n100-04/zot-htpasswd" = {
         file = ../../secrets/velomo-alpha/zot-htpasswd.age;
         owner = "root";
