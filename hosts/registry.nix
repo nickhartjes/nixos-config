@@ -85,7 +85,7 @@ in {
     kind = "server";
     site = "homelab";
     platform = "n100";
-    ramGB = null; # 12 or 16, to be checked
+    ramGB = 16;
     roles = ["nanoclaw" "bladmuziek" "traders" "static-site"];
     modules = [
       ./homelab-n100-02
