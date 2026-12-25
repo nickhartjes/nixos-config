@@ -126,6 +126,13 @@ in {
           ServerAliveInterval = 60;
           ServerAliveCountMax = 3;
         };
+        # Some networks (e.g. work Wi-Fi) block outbound port 22. GitHub serves
+        # the same SSH endpoint on 443; HostKeyAlias reuses the github.com key.
+        "github.com" = {
+          HostName = "ssh.github.com";
+          Port = 443;
+          HostKeyAlias = "github.com";
+        };
       };
     };
 
