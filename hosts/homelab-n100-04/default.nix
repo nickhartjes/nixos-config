@@ -8,6 +8,7 @@
     ./disko-config.nix
     ./configuration.nix
     ./support.nix
+    ./home-assistant.nix
     ./secrets.nix
   ];
 }

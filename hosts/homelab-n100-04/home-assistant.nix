@@ -1,0 +1,412 @@
+# Home Assistant (openspec/changes/add-home-assistant). Runs on host networking
+# so it sees VLAN 30 (IoT, configuration.nix) directly, which mDNS, SSDP and
+# Matter need. Containers for Home Assistant, Zigbee2MQTT and the Matter server:
+# they move fast and upstream ships the images, and the NixOS module for Home
+# Assistant would need every UI-added integration's dependencies in Nix.
+# Mosquitto is native.
+#
+# Reach it at:
+#   https://ha.hartj.es            the tunnel (cloudflared below), app and browser
+#   http://homelab-n100-04:8123    the tailnet
+#   http://<vlan30-ip>:8123        IoT devices (Cast fetches media from here)
+#   http://homelab-n100-04:8080    Zigbee2MQTT's frontend, tailnet only
+#
+# Each part that needs a secret or a hardware address waits for it, so this
+# module deploys before the tunnel, the bucket or the Zigbee coordinator exist.
+#
+# Backups (home-assistant-backup below): Home Assistant's own encrypted
+# automatic backup (set up in the UI, the key is in the password manager), plus
+# an age-encrypted archive of the Zigbee2MQTT and Matter server state, both
+# copied to the home-backup bucket. Restore: HOME-ASSISTANT.md.
+#
+# Not here yet: the OpenThread Border Router for the second SLZB-06 (tasks
+# 5.4-5.5). Until then Thread devices are reached through the existing border
+# routers (tado-bridge-x, Google), via the RA routes vlan30 accepts.
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}: let
+  iotIf = "vlan30";
+
+  # The Zigbee SLZB-06, in coordinator mode on VLAN 30, e.g.
+  # "tcp://10.0.30.20:6638" (its DHCP reservation). null until it's set up:
+  # without it Zigbee2MQTT would only crash-loop.
+  zigbeeCoordinator = null;
+  # Matches the coordinator firmware: "ember" (EmberZNet) or "zstack".
+  zigbeeAdapter = "ember";
+
+  # Pinned by digest. Updates are a reviewed bump, after a manual Home
+  # Assistant backup (Settings → System → Backups → Back up now).
+  images = {
+    home-assistant = "ghcr.io/home-assistant/home-assistant:2026.12.3@sha256:fa89e5dd48140095bf5294949a4c8fdf5fd1bcf25bd2ef5b94638a68a140bbae";
+    zigbee2mqtt = "ghcr.io/koenkk/zigbee2mqtt:2.14.4@sha256:c8148d9f81561af71078b4d74515911748366c32ca6e8a722923b6d2e53ec76a";
+    # The Open Home Foundation's matter.js server, the drop-in successor of
+    # python-matter-server (whose images stopped in 2025).
+    matter-server = "ghcr.io/matter-js/matterjs-server:1.6.2@sha256:586a52ccca1f6818f852751c0df6668a5111fc25384bb24478a27b566b994dbb";
+  };
+
+  haDir = "/var/lib/home-assistant";
+  z2mDir = "/var/lib/zigbee2mqtt";
+  matterDir = "/var/lib/matter-server";
+
+  secret = name: ../../secrets/homelab-n100-04/${name}.age;
+  has = name: builtins.pathExists (secret name);
+  secretPath = name: config.age.secrets."homelab-n100-04/${name}".path;
+
+  tunnelReady = has "ha-tunnel.env";
+  mqttReady = has "mqtt-homeassistant-password" && has "mqtt-zigbee2mqtt-password";
+  zigbeeReady = mqttReady && zigbeeCoordinator != null;
+  backupReady = has "ha-backup-s3.env";
+  healthcheckReady = has "ha-backup-healthcheck-url";
+
+  # ---- Home Assistant config. configuration.yaml is seeded once and is then
+  # Home Assistant's (and yours); the Nix-owned part is the package below,
+  # mounted read-only at /config/nix/http.yaml.
+  haConfigSeed = pkgs.writeText "configuration.yaml" ''
+    # Seeded by hosts/homelab-n100-04/home-assistant.nix on first start only.
+    # Nix-owned settings are in nix/ (a package, mounted read-only).
+    default_config:
+
+    homeassistant:
+      packages: !include_dir_named nix
+
+    frontend:
+      themes: !include_dir_merge_named themes
+
+    automation: !include automations.yaml
+    script: !include scripts.yaml
+    scene: !include scenes.yaml
+  '';
+  # Behind cloudflared on loopback: trust X-Forwarded-For from loopback only,
+  # so the real client gets banned after repeated failed logins, not the tunnel.
+  haHttp = pkgs.writeText "http.yaml" ''
+    http:
+      use_x_forwarded_for: true
+      trusted_proxies:
+        - 127.0.0.1
+        - ::1
+      ip_ban_enabled: true
+      login_attempts_threshold: 5
+  '';
+
+  # ---- Zigbee2MQTT. Seeded once: Zigbee2MQTT writes device state and the
+  # generated network key back into it. What Nix owns (broker, coordinator,
+  # frontend) comes in through ZIGBEE2MQTT_CONFIG_* environment overrides.
+  z2mConfigSeed = pkgs.writeText "configuration.yaml" ''
+    version: 5
+    homeassistant:
+      enabled: true
+    mqtt:
+      base_topic: zigbee2mqtt
+      server: mqtt://127.0.0.1:1883
+      user: zigbee2mqtt
+    serial:
+      port: ${toString zigbeeCoordinator}
+      adapter: ${zigbeeAdapter}
+    frontend:
+      enabled: true
+      port: 8080
+    advanced:
+      network_key: GENERATE
+      pan_id: GENERATE
+      ext_pan_id: GENERATE
+  '';
+
+  # ---- Backups. Runs as root: it stops and starts the containers.
+  # The state archive is encrypted to nh's two framework-13 SSH keys (kept in
+  # sync with secrets/secrets.nix), so this host can't read its own archives.
+  archiveRecipients = pkgs.writeText "ha-archive-recipients" ''
+    ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPh1wLUOuMwH9tCGCRnEJ4lPqex1Ss2aaag6TKc/3hlD nick@hartj.es
+    ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILLBdQCyD8xsKKy5UIUfKS7l+Fl5RQ9yIMR3wGOfL90+ nick@hartj.es
+  '';
+  backupScript = pkgs.writeShellScript "home-assistant-backup.sh" ''
+    set -euo pipefail
+    umask 077
+    export PATH=${lib.makeBinPath [pkgs.coreutils pkgs.findutils pkgs.gnutar pkgs.age pkgs.rclone pkgs.curl pkgs.systemd]}
+    : "''${HA_BACKUP_BUCKET:?HA_BACKUP_BUCKET missing from the env file}"
+    dst="dst:$HA_BACKUP_BUCKET/home-assistant"
+
+    echo "--- Home Assistant backups"
+    # Home Assistant makes its own backup at 04:00 (UI setting). No backup in
+    # the last 26 hours means that stopped, which is a failure here too.
+    if [ -z "$(find ${haDir}/backups -maxdepth 1 -name '*.tar' -mmin -1560 2>/dev/null)" ]; then
+      echo "no Home Assistant backup newer than 26 hours in ${haDir}/backups" >&2
+      exit 1
+    fi
+    # copy adds and never deletes: a wiped backups/ doesn't wipe the bucket.
+    rclone copy --stats-one-line --stats 0 ${haDir}/backups "$dst/ha/" --include '*.tar'
+
+    echo "--- radio and fabric state"
+    # Zigbee network key and coordinator backup, Matter fabric credentials.
+    # Stopped for the copy so the files are consistent; Zigbee2MQTT writes its
+    # coordinator backup on stop. Zigbee devices keep their bindings meanwhile.
+    units=()
+    for u in docker-zigbee2mqtt.service docker-matter-server.service; do
+      if systemctl is-active --quiet "$u"; then units+=("$u"); fi
+    done
+    dirs=()
+    for d in ${z2mDir} ${matterDir}; do
+      if [ -d "$d" ]; then dirs+=("''${d#/}"); fi
+    done
+    if [ ''${#dirs[@]} -gt 0 ]; then
+      archive=$(mktemp)
+      trap 'rm -f "$archive"; [ ''${#units[@]} -eq 0 ] || systemctl start "''${units[@]}"' EXIT
+      [ ''${#units[@]} -eq 0 ] || systemctl stop "''${units[@]}"
+      tar -C / -cf - "''${dirs[@]}" | age -R ${archiveRecipients} > "$archive"
+      [ ''${#units[@]} -eq 0 ] || systemctl start "''${units[@]}"
+      units=()
+      rclone copyto --stats-one-line --stats 0 "$archive" "$dst/state/state-$(date -u +%Y-%m-%dT%H%M%SZ).tar.age"
+    fi
+
+    echo "--- retention: 30 days"
+    rclone delete --min-age 30d "$dst/"
+    rclone lsl "$dst/"
+
+    ${lib.optionalString healthcheckReady ''
+      printf 'url = "%s"\n' "$(cat "$CREDENTIALS_DIRECTORY/healthcheck")" |
+        curl --config - --fail --silent --show-error --retry 3 --max-time 30 >/dev/null
+    ''}
+  '';
+in {
+  age.secrets = lib.mkMerge [
+    (lib.mkIf tunnelReady {
+      "homelab-n100-04/ha-tunnel.env" = {
+        file = secret "ha-tunnel.env";
+        owner = "root";
+        mode = "400";
+      };
+    })
+    (lib.mkIf mqttReady {
+      "homelab-n100-04/mqtt-homeassistant-password" = {
+        file = secret "mqtt-homeassistant-password";
+        owner = "mosquitto";
+        mode = "400";
+      };
+      "homelab-n100-04/mqtt-zigbee2mqtt-password" = {
+        file = secret "mqtt-zigbee2mqtt-password";
+        owner = "mosquitto";
+        mode = "400";
+      };
+    })
+    (lib.mkIf backupReady {
+      "homelab-n100-04/ha-backup-s3.env" = {
+        file = secret "ha-backup-s3.env";
+        owner = "root";
+        mode = "400";
+      };
+    })
+    (lib.mkIf healthcheckReady {
+      "homelab-n100-04/ha-backup-healthcheck-url" = {
+        file = secret "ha-backup-healthcheck-url";
+        owner = "root";
+        mode = "400";
+      };
+    })
+  ];
+
+  systemd.tmpfiles.rules =
+    [
+      "d ${haDir} 0750 root root - -"
+      "d ${haDir}/nix 0755 root root - -"
+      "d ${haDir}/themes 0755 root root - -"
+      "d ${haDir}/backups 0750 root root - -"
+      # C and f only act when the file is missing: these are seeds.
+      "C ${haDir}/configuration.yaml 0640 root root - ${haConfigSeed}"
+      "f ${haDir}/automations.yaml 0640 root root - []"
+      "f ${haDir}/scripts.yaml 0640 root root -"
+      "f ${haDir}/scenes.yaml 0640 root root -"
+      # The matter.js server image runs as uid 1000.
+      "d ${matterDir} 0750 1000 1000 - -"
+    ]
+    ++ lib.optionals zigbeeReady [
+      "d ${z2mDir} 0750 root root - -"
+      "C ${z2mDir}/configuration.yaml 0640 root root - ${z2mConfigSeed}"
+    ];
+
+  # ---- Firewall. On the IoT VLAN, only what Home Assistant needs: its web
+  # port (Cast devices fetch TTS/media from it, device webhooks) and UDP.
+  # Matter must not be filtered by UDP port: devices advertise their own ports
+  # over mDNS and the controller uses an ephemeral one (matter.js server's
+  # docs/os_requirements.md). UDP on this host is mDNS/SSDP/Matter and
+  # tailscaled's WireGuard, which authenticates every packet. No SSH, no
+  # MQTT, no support stacks here; Docker-published ports are dropped by the
+  # DOCKER-USER guard for anything but bridges, lo and tailscale0.
+  networking.firewall.interfaces.${iotIf} = {
+    allowedTCPPorts = [8123];
+    allowedUDPPortRanges = [
+      {
+        from = 1;
+        to = 65535;
+      }
+    ];
+  };
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [8123] ++ lib.optionals zigbeeReady [8080];
+
+  # A stateful firewall forgets a UDP flow after 30/120 s by default, which
+  # drops the reports battery-powered Matter devices send every few minutes.
+  # Upstream's advice: at least 3700 s for both (os_requirements.md).
+  boot.kernelModules = ["nf_conntrack"];
+  boot.kernel.sysctl = {
+    "net.netfilter.nf_conntrack_udp_timeout" = 3700;
+    "net.netfilter.nf_conntrack_udp_timeout_stream" = 3700;
+    # With forwarding on, the kernel skips the reachability probing (RFC 4191)
+    # that lets Thread routes fail over between border routers.
+    "net.ipv6.conf.all.forwarding" = 0;
+  };
+
+  # ---- MQTT, for Zigbee2MQTT. Loopback only; everything that uses it runs
+  # on this host.
+  services.mosquitto = lib.mkIf mqttReady {
+    enable = true;
+    listeners = [
+      {
+        address = "127.0.0.1";
+        port = 1883;
+        users = {
+          homeassistant = {
+            passwordFile = secretPath "mqtt-homeassistant-password";
+            acl = ["readwrite #"];
+          };
+          zigbee2mqtt = {
+            passwordFile = secretPath "mqtt-zigbee2mqtt-password";
+            acl = ["readwrite #"];
+          };
+        };
+      }
+    ];
+  };
+
+  # ---- Containers
+  virtualisation.oci-containers.containers =
+    {
+      home-assistant = {
+        image = images.home-assistant;
+        autoStart = true;
+        environment.TZ = "Europe/Amsterdam";
+        volumes = [
+          "${haDir}:/config"
+          "${haHttp}:/config/nix/http.yaml:ro"
+        ];
+        extraOptions = ["--network=host" "--memory=2g"];
+      };
+
+      matter-server = {
+        image = images.matter-server;
+        autoStart = true;
+        environment = {
+          TZ = "Europe/Amsterdam";
+          # Home Assistant connects to ws://127.0.0.1:5580/ws; nothing else may.
+          LISTEN_ADDRESS = "127.0.0.1";
+          PRIMARY_INTERFACE = iotIf;
+        };
+        volumes = ["${matterDir}:/data"];
+        extraOptions = ["--network=host" "--memory=512m"];
+      };
+    }
+    // lib.optionalAttrs zigbeeReady {
+      zigbee2mqtt = {
+        image = images.zigbee2mqtt;
+        autoStart = true;
+        environment = {
+          TZ = "Europe/Amsterdam";
+          # The seed exists, so no onboarding page on 0.0.0.0:8080.
+          Z2M_ONBOARD_NO_SERVER = "1";
+          ZIGBEE2MQTT_CONFIG_MQTT_SERVER = "mqtt://127.0.0.1:1883";
+          ZIGBEE2MQTT_CONFIG_MQTT_USER = "zigbee2mqtt";
+          ZIGBEE2MQTT_CONFIG_SERIAL_PORT = zigbeeCoordinator;
+          ZIGBEE2MQTT_CONFIG_SERIAL_ADAPTER = zigbeeAdapter;
+          ZIGBEE2MQTT_CONFIG_FRONTEND_ENABLED = "true";
+          ZIGBEE2MQTT_CONFIG_FRONTEND_PORT = "8080";
+        };
+        # The MQTT password, written by preStart below.
+        environmentFiles = ["/run/zigbee2mqtt/mqtt.env"];
+        volumes = ["${z2mDir}:/app/data"];
+        extraOptions = ["--network=host" "--memory=512m"];
+      };
+    };
+
+  systemd.services.docker-zigbee2mqtt = lib.mkIf zigbeeReady {
+    after = ["mosquitto.service"];
+    wants = ["mosquitto.service"];
+    # The broker reads the plain password file; Zigbee2MQTT needs it as an
+    # environment variable. Keep it out of the unit and argv.
+    preStart = lib.mkBefore ''
+      install -d -m 0700 /run/zigbee2mqtt
+      ( umask 077; printf 'ZIGBEE2MQTT_CONFIG_MQTT_PASSWORD=%s\n' \
+          "$(cat ${secretPath "mqtt-zigbee2mqtt-password"})" > /run/zigbee2mqtt/mqtt.env )
+    '';
+  };
+
+  # ---- Remote access: https://ha.hartj.es. Remotely managed tunnel: the
+  # hostname → http://127.0.0.1:8123 mapping is in the Cloudflare dashboard.
+  # No Cloudflare Access (the companion app can't log in through it); a WAF
+  # rule blocks countries outside NL, and every user has TOTP.
+  systemd.services.ha-tunnel = lib.mkIf tunnelReady {
+    description = "Cloudflare Tunnel for Home Assistant (ha.hartj.es)";
+    after = ["network-online.target" "docker-home-assistant.service"];
+    wants = ["network-online.target"];
+    wantedBy = ["multi-user.target"];
+    serviceConfig = {
+      # TUNNEL_TOKEN comes from the env file; cloudflared reads it for `tunnel run`.
+      ExecStart = "${pkgs.cloudflared}/bin/cloudflared tunnel --no-autoupdate run";
+      EnvironmentFile = secretPath "ha-tunnel.env";
+      DynamicUser = true;
+      Restart = "always";
+      RestartSec = "10s";
+      NoNewPrivileges = true;
+      ProtectSystem = "strict";
+      ProtectHome = true;
+      PrivateTmp = true;
+      PrivateDevices = true;
+      ProtectKernelTunables = true;
+      ProtectControlGroups = true;
+      RestrictNamespaces = true;
+      LockPersonality = true;
+      MemoryDenyWriteExecute = true;
+      RestrictAddressFamilies = ["AF_INET" "AF_INET6" "AF_UNIX"];
+      CapabilityBoundingSet = "";
+    };
+  };
+
+  # ---- Nightly backup off the box, 04:30 (after Home Assistant's own at 04:00).
+  systemd.services.home-assistant-backup = lib.mkIf backupReady {
+    description = "Home Assistant backups and radio/fabric state → home-backup bucket";
+    after = ["docker.service"];
+    onFailure = ["home-assistant-backup-notify.service"];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = backupScript;
+      EnvironmentFile = secretPath "ha-backup-s3.env";
+      LoadCredential = lib.optional healthcheckReady "healthcheck:${secretPath "ha-backup-healthcheck-url"}";
+      TimeoutStartSec = "1h";
+    };
+  };
+  systemd.timers.home-assistant-backup = lib.mkIf backupReady {
+    description = "Nightly Home Assistant backup off the box";
+    wantedBy = ["timers.target"];
+    timerConfig = {
+      OnCalendar = "04:30";
+      Persistent = true;
+      RandomizedDelaySec = "10m";
+    };
+  };
+  # Same shape as homelab-um773-01's pgbackrest-notify@: a Slack message.
+  systemd.services.home-assistant-backup-notify = lib.mkIf backupReady {
+    description = "Notify Slack of a failed Home Assistant backup";
+    serviceConfig = {
+      Type = "oneshot";
+      LoadCredential = "webhook:${secretPath "alertmanager-slack-url"}";
+    };
+    path = [pkgs.curl pkgs.jq];
+    script = ''
+      set -euo pipefail
+      payload=$(jq -n '{text: "Home Assistant backup failed on homelab-n100-04. Inspect journalctl -u home-assistant-backup"}')
+      # Keep the webhook out of argv and the journal.
+      printf 'url = "%s"\n' "$(cat "$CREDENTIALS_DIRECTORY/webhook")" |
+        curl --config - --fail --silent --show-error --retry 3 --max-time 30 \
+          -H 'Content-Type: application/json' --data "$payload"
+    '';
+  };
+}

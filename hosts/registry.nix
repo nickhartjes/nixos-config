@@ -190,7 +190,7 @@ in {
     site = "homelab";
     platform = "n100";
     ramGB = 12;
-    roles = ["support"];
+    roles = ["support" "home-assistant"];
     modules = [
       ./homelab-n100-04
       disko.nixosModules.disko

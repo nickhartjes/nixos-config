@@ -46,12 +46,62 @@ in {
   # Wi-Fi: the infra VLAN comes later (plan rev 5, phase 5).
   networking.useDHCP = false;
   networking.useNetworkd = true;
+  # enp1s0 is the cabled port. Untagged, it's the LAN as before; it also
+  # carries VLAN 30 (IoT) tagged, for Home Assistant (home-assistant.nix). The
+  # UniFi port profile must be native = LAN, tagged = 30. Files are matched in
+  # lexical order, so 05-uplink wins over 10-wired for enp1s0.
+  systemd.network.networks."05-uplink" = {
+    matchConfig.Name = "enp1s0";
+    networkConfig.DHCP = "yes";
+    vlan = ["vlan30"];
+  };
   systemd.network.networks."10-wired" = {
     matchConfig.Name = "en*";
     networkConfig.DHCP = "yes";
   };
   # Online as soon as either port is up, so boot doesn't wait on an empty port.
   systemd.network.wait-online.anyInterface = true;
+
+  # ---- VLAN 30 (IoT): Home Assistant's leg on the device network, for
+  # discovery, Matter and Thread. Never the host's way out: no default route
+  # and no DNS from it, v4 or v6, so the host's own traffic keeps leaving
+  # through the LAN. RA is still accepted, for the Route Information Options
+  # the Thread border routers (tado-bridge-x, Google, later our OTBR) send:
+  # they're the routes to the Thread networks (UseRoutePrefix, on by default).
+  # resolved doesn't answer mDNS/LLMNR here: Home Assistant does its own mDNS,
+  # and the host has nothing to announce to IoT devices.
+  systemd.network.netdevs."30-vlan30" = {
+    netdevConfig = {
+      Kind = "vlan";
+      Name = "vlan30";
+    };
+    vlanConfig.Id = 30;
+  };
+  systemd.network.networks."30-vlan30" = {
+    matchConfig.Name = "vlan30";
+    networkConfig = {
+      DHCP = "ipv4";
+      IPv6AcceptRA = true;
+      LinkLocalAddressing = "ipv6";
+      MulticastDNS = false;
+      LLMNR = false;
+    };
+    dhcpV4Config = {
+      UseGateway = false;
+      UseRoutes = false;
+      UseDNS = false;
+      UseDomains = false;
+      UseNTP = false;
+      UseHostname = false;
+    };
+    ipv6AcceptRAConfig = {
+      UseGateway = false;
+      UseDNS = false;
+      UseDomains = false;
+    };
+    # Not needed for the host to be online.
+    linkConfig.RequiredForOnline = "no";
+  };
 
   # ---- Tailscale. Joins by itself with the tagged auth key once it exists
   # (tag:infra); `just deploy homelab-n100-04` reaches it by its

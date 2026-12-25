@@ -238,6 +238,20 @@ in {
   # homelab-n100-04 (support). Reusable, pre-approved Tailscale auth key tagged
   # tag:infra; until it exists the host joins by hand (hosts/homelab-n100-04/secrets.nix).
   "homelab-n100-04/tailscale-authkey.age".publicKeys = [framework-13 framework-13-2] ++ infraSystems;
+  # Home Assistant on homelab-n100-04 (hosts/homelab-n100-04/home-assistant.nix).
+  # Each module part waits for its secret to exist.
+  # Cloudflare Tunnel for ha.hartj.es (remotely managed). Contents: TUNNEL_TOKEN=<token>
+  "homelab-n100-04/ha-tunnel.env.age".publicKeys = [framework-13 framework-13-2] ++ infraSystems;
+  # Mosquitto passwords (plain, one line) for the MQTT users homeassistant and zigbee2mqtt.
+  "homelab-n100-04/mqtt-homeassistant-password.age".publicKeys = [framework-13 framework-13-2] ++ infraSystems;
+  "homelab-n100-04/mqtt-zigbee2mqtt-password.age".publicKeys = [framework-13 framework-13-2] ++ infraSystems;
+  # The home-backup S3 bucket (not velomo's), as rclone env. Contents:
+  # HA_BACKUP_BUCKET=<bucket>, RCLONE_CONFIG_DST_TYPE=s3, RCLONE_CONFIG_DST_PROVIDER=<…>,
+  # RCLONE_CONFIG_DST_ENDPOINT=<…>, RCLONE_CONFIG_DST_REGION=<…>,
+  # RCLONE_CONFIG_DST_ACCESS_KEY_ID=<…>, RCLONE_CONFIG_DST_SECRET_ACCESS_KEY=<…>
+  "homelab-n100-04/ha-backup-s3.env.age".publicKeys = [framework-13 framework-13-2] ++ infraSystems;
+  # healthchecks.io ping URL of the home-assistant-backup check (period 1 day, grace 2 h).
+  "homelab-n100-04/ha-backup-healthcheck-url.age".publicKeys = [framework-13 framework-13-2] ++ infraSystems;
   # Wi-Fi fallback (SSID IoT, WPA2) for wpa_supplicant's secretsFile. Contents:
   # iot_psk=<passphrase>
   "homelab-n100-01/wifi.env.age".publicKeys = [framework-13 framework-13-2] ++ stagingSystems;
