@@ -3,8 +3,19 @@
   lib,
   pkgs,
   inputs,
+  osConfig ? null,
   ...
 }: let
+  # Home Assistant's MCP server (hosts/homelab-n100-04/home-assistant.nix), on
+  # hosts that decrypt its token: framework-13 (hosts/framework-13/secrets.nix).
+  haMcpTokenSecret = "framework-13/ha-mcp-token";
+  haMcp =
+    if osConfig != null && osConfig ? age && osConfig.age.secrets ? ${haMcpTokenSecret}
+    then osConfig.age.secrets.${haMcpTokenSecret}.path
+    else null;
+  haMcpHeaders = pkgs.writeShellScript "ha-mcp-headers" ''
+    printf '{"Authorization":"Bearer %s"}' "$(cat ${toString haMcp})"
+  '';
   pkgs-unstable = import inputs.nixpkgs-unstable {
     system = pkgs.stdenv.hostPlatform.system;
     config.allowUnfree = true;
@@ -35,6 +46,18 @@ in {
           nixos = {
             type = "stdio";
             command = lib.getExe pkgs.mcp-nixos;
+          };
+        }
+        // lib.optionalAttrs (haMcp != null) {
+          # Home Assistant over the tailnet, not ha.hartj.es. /api/mcp/assist
+          # is the "Device control" tool set: only the entities exposed to
+          # voice assistants (Settings → Voice assistants → Expose), and it works
+          # for a non-admin user. The main /api/mcp needs an admin. The token
+          # is read at connect time, so it never lands in the Nix store.
+          home-assistant = {
+            type = "http";
+            url = "http://homelab-n100-04:8123/api/mcp/assist";
+            headersHelper = "${haMcpHeaders}";
           };
         }
         // lib.optionalAttrs config.programs.chromium.enable {

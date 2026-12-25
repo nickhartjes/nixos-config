@@ -28,6 +28,15 @@
         owner = "nh";
         mode = "400";
       };
+      # Home Assistant token (user "claude", not an admin) for Claude Code's
+      # home-assistant MCP server. Its headersHelper reads it at connect time
+      # (components/home-manager/application/ai/claude-code.nix).
+      "framework-13/ha-mcp-token" = {
+        file = ../../secrets/framework-13/ha-mcp-token.age;
+        path = "/home/nh/.config/ha-mcp-token";
+        owner = "nh";
+        mode = "400";
+      };
     };
   };
 }

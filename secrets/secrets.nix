@@ -49,6 +49,10 @@ in {
   # vault's .mcp.json. Same flow as the grafana token: decrypted to
   # ~/.config/hevy-mcp.env and sourced by zsh (users/nh.nix).
   "framework-13/hevy-api-key.age".publicKeys = [framework-13 framework-13-2] ++ systems;
+  # Home Assistant long-lived access token (user "claude", not an admin) for
+  # Claude Code's home-assistant MCP server (components/home-manager/application/ai/claude-code.nix).
+  # Decrypted to nh's home on framework-13; a headersHelper reads it at connect time.
+  "framework-13/ha-mcp-token.age".publicKeys = [framework-13 framework-13-2] ++ systems;
 
   "nh/ssh-framework-13.age".publicKeys = [framework-13 framework-13-2 macbook-utm] ++ systems;
   "nh/ssh-framework-13.pub.age".publicKeys = [framework-13 framework-13-2 macbook-utm] ++ systems;
