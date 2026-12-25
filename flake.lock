@@ -1280,8 +1280,7 @@
         "plasma-manager": "plasma-manager",
         "specdeck": "specdeck",
         "stylix": "stylix",
-        "t3code-flake": "t3code-flake",
-        "traders": "traders"
+        "t3code-flake": "t3code-flake"
       }
     },
     "rust-overlay": {
@@ -1582,22 +1581,6 @@
         "owner": "tinted-theming",
         "repo": "base16-zed",
         "type": "github"
-      }
-    },
-    "traders": {
-      "locked": {
-        "lastModified": 1792866020,
-        "narHash": "sha256-CaAVGilNL/e9+aH5bgz3Pt57HwZ16sYDvamqpHvie1Y=",
-        "ref": "main",
-        "rev": "4b5abfff9f0c7ade582dc6d18e14fe6637022194",
-        "revCount": 17,
-        "type": "git",
-        "url": "ssh://git@github.com/nickhartjes/traders"
-      },
-      "original": {
-        "ref": "main",
-        "type": "git",
-        "url": "ssh://git@github.com/nickhartjes/traders"
       }
     },
     "treefmt-nix": {

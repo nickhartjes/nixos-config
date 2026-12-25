@@ -29,10 +29,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Private repository; builders need SSH access. Use --override-input traders
-    # git+file:///path/to/traders for local development.
-    traders.url = "git+ssh://git@github.com/nickhartjes/traders?ref=main";
-
     # JA! Instituut website: the NixOS module from the repo's deploy/ flake
     # (hz-cloud-01). `nix flake update ja-instituut` picks up module changes;
     # site releases don't need it.

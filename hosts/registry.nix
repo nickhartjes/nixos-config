@@ -79,18 +79,18 @@ in {
     ];
   };
 
-  # Headless N100: Docker + nanoclaw (Telegram-fronted agent host).
+  # Headless N100: Rakazo (agents), Bladmuziek, the static site and the
+  # Fietshub staging deploy runner.
   homelab-n100-02 = {
     system = "x86_64-linux";
     kind = "server";
     site = "homelab";
     platform = "n100";
     ramGB = 16;
-    roles = ["nanoclaw" "bladmuziek" "traders" "static-site"];
+    roles = ["rakazo" "bladmuziek" "static-site"];
     modules = [
       ./homelab-n100-02
       disko.nixosModules.disko
-      inputs.traders.nixosModules.traders
       inputs.bladmuziek.nixosModules.server
     ];
   };

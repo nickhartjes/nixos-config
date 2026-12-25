@@ -11,9 +11,9 @@
   googleHealthMcpSecret = ../../secrets/homelab-n100-02/rakazo-google-health-mcp.env.age;
   googleHealthMcpReady = builtins.pathExists googleHealthMcpSecret;
 in {
-  # ---- Rakazo (self-hosted persistent AI bots), next to Nod.
+  # ---- Rakazo (self-hosted persistent AI bots).
   # The app itself is NOT managed here: it runs from upstream's published
-  # images via Docker Compose in ~/rakazo as nh (like Nod in ~/nod), pinned
+  # images via Docker Compose in ~/rakazo as nh, pinned
   # with RAKAZO_IMAGE_TAG in ~/rakazo/.env. This module only provides the
   # root-owned pieces that compose stack needs:
   #   1. the restricted-egress firewall for bot computers (below), and

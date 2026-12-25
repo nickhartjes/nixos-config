@@ -166,12 +166,8 @@ in {
   "velomo-alpha/doco-ssh-key.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
   "velomo-alpha/vexelwall-prod.env.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
 
-  # Telegram bot token for the nanoclaw channel. Contents:
-  #   TELEGRAM_BOT_TOKEN=...
-  # Read by systemd.services.nanoclaw via EnvironmentFile.
   # Pre-approved one-off Tailscale auth key tagged tag:dev; tailscaled-autoconnect logs in with it when logged out.
   "homelab-n100-02/tailscale-authkey.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
-  "homelab-n100-02/telegram-bot-token.env.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
 
   # Hevy API key (export HEVY_API_KEY=...) for the hevy MCP server. Same
   # pattern as framework-13/hevy-api-key: decrypted to a file the hevy
@@ -192,56 +188,19 @@ in {
   #   SUPERGATEWAY_API_KEY=...             (openssl rand -hex 32; Rakazo sends it as the Bearer token)
   "homelab-n100-02/rakazo-google-health-mcp.env.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
 
-  # SSH private key used to push the Obsidian vault. Registered on
-  # github.com/nickhartjes/obsidian as a deploy key with write access.
-  "homelab-n100-02/obsidian-deploy-key.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
   # Registration token for the cycling-hub staging deploy runner (hosts/homelab-n100-02/github-runner.nix).
   # Consumed on first registration; regenerate with
   # gh api -X POST /repos/nickhartjes/cycling-hub/actions/runners/registration-token --jq .token
   "homelab-n100-02/cycling-hub-deploy-runner-token.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
 
-  # Claude Code OAuth token (ANTHROPIC_AUTH_TOKEN=sk-ant-oat01-...) minted by
-  # `claude setup-token`. nanoclaw's default path stores this in OneCLI's cloud
-  # vault; we bypass that with a `direct` gateway provider and deliver the token
-  # by mount-by-reference instead, so it stays on our own infrastructure.
-  # Single line, no wrapping -- an embedded newline silently breaks the token.
-  # NOT named *.env: nanoclaw's mount-security blocks any mount whose resolved
-  # realPath contains ".env" (a hardcoded pattern), and agenix's decrypted path
-  # under /run/agenix.d/ is what gets resolved. A .env suffix here makes the
-  # container mount fail regardless of the allowlist.
-  "homelab-n100-02/anthropic-token.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
-
-  # SSH private key giving the host clone/push access to the private
-  # nickhartjes/nanoclaw mirror (upstream nanoclaw can't be private as a
-  # fork, so it's mirrored into a private repo). Registered on
-  # github.com/nickhartjes/nanoclaw as a deploy key with write access.
-  "homelab-n100-02/nanoclaw-deploy-key.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
-
-  # SSH private key giving the host clone/push access to the private
-  # nickhartjes/training repo (the Training Obsidian vault, split out so
-  # the agent cannot reach the main vault). Registered on
-  # github.com/nickhartjes/training as a deploy key with write access.
-  "homelab-n100-02/training-deploy-key.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
-
-  # traders daily digest on homelab-n100-02. Contents:
-  #   TELEGRAM_BOT_TOKEN=...   (@N100TraderBot, traders' own bot, separate from nanoclaw's)
-  #   TELEGRAM_CHAT_ID=...     (the DM chat with the bot)
-  # Read by systemd.services.traders-digest via EnvironmentFile.
-  "homelab-n100-02/traders-telegram.env.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
   # Cloudflare Tunnel token for the static site (hosts/homelab-n100-02/static-site.nix).
   # Contents: TUNNEL_TOKEN=<token from the Cloudflare dashboard>
   "homelab-n100-02/site-tunnel.env.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
 
-  # Read-only deploy key for the private nickhartjes/traders-data repo.
-  "homelab-n100-02/traders-data-deploy-key.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
-
-  # age identity of the traders service; its public key is in traders-data/.age-recipients,
-  # so the service user can decrypt imports/*.age without the root-only host key.
+  # age identity of the traders service; its public key is in traders-data/.age-recipients.
+  # Not deployed since traders left homelab-n100-02 (2026-12-25): kept as the copy of the
+  # identity that decrypts traders-data's imports/*.age and its backups.
   "homelab-n100-02/traders-age-key.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
-
-  # Write deploy key for nickhartjes/traders-data, used only by traders-backup to
-  # force-push the encrypted backup set to the `backups` branch.
-  "homelab-n100-02/traders-backup-key.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
 
   # SpecDeck TURN shared secret (raw value, `openssl rand -hex 32`): signalling
   # signs TURN credentials with it, coturn checks them.
