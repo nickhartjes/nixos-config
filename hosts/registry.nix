@@ -105,10 +105,11 @@ in {
     site = "homelab";
     platform = "5900x";
     ramGB = 64;
-    roles = ["desktop" "github-runner"];
+    roles = ["desktop" "github-runner" "bladmuziek-worker"];
     modules = [
       ./homelab-5900x-01
       disko.nixosModules.disko
+      inputs.bladmuziek.nixosModules.worker
       mango.nixosModules.mango
       {disabledModules = ["programs/wayland/mango.nix"];} # see framework-13
       dms.nixosModules.dank-material-shell
