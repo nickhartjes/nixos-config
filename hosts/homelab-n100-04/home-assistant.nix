@@ -62,11 +62,17 @@
   healthcheckReady = has "ha-backup-healthcheck-url";
 
   # ---- Home Assistant config. configuration.yaml is seeded once and is then
-  # Home Assistant's (and yours); the Nix-owned part is the package below,
-  # mounted read-only at /config/nix/http.yaml.
+  # Home Assistant's (and yours). nix/ is there for packages Nix may own later.
+  #
+  # The reverse-proxy settings are NOT here: since 2026.8 the HTTP server is
+  # configured in the UI only (Settings → System → Network → HTTP server), and
+  # an `http:` block in YAML is imported once as a pending change, then
+  # ignored. Set there: reverse proxy (X-Forwarded-For) on, trusted proxies
+  # 127.0.0.1 and ::1 (cloudflared on loopback, so bans hit the real client),
+  # IP ban on, 5 login attempts. Save, then confirm within 5 minutes or Home
+  # Assistant reverts it.
   haConfigSeed = pkgs.writeText "configuration.yaml" ''
     # Seeded by hosts/homelab-n100-04/home-assistant.nix on first start only.
-    # Nix-owned settings are in nix/ (a package, mounted read-only).
     default_config:
 
     homeassistant:
@@ -78,17 +84,6 @@
     automation: !include automations.yaml
     script: !include scripts.yaml
     scene: !include scenes.yaml
-  '';
-  # Behind cloudflared on loopback: trust X-Forwarded-For from loopback only,
-  # so the real client gets banned after repeated failed logins, not the tunnel.
-  haHttp = pkgs.writeText "http.yaml" ''
-    http:
-      use_x_forwarded_for: true
-      trusted_proxies:
-        - 127.0.0.1
-        - ::1
-      ip_ban_enabled: true
-      login_attempts_threshold: 5
   '';
 
   # ---- Zigbee2MQTT. Seeded once: Zigbee2MQTT writes device state and the
@@ -210,6 +205,8 @@ in {
     [
       "d ${haDir} 0750 root root - -"
       "d ${haDir}/nix 0755 root root - -"
+      # The empty mount point the old read-only http.yaml mount left behind.
+      "r ${haDir}/nix/http.yaml"
       "d ${haDir}/themes 0755 root root - -"
       "d ${haDir}/backups 0750 root root - -"
       # C and f only act when the file is missing: these are seeds.
@@ -287,7 +284,6 @@ in {
         environment.TZ = "Europe/Amsterdam";
         volumes = [
           "${haDir}:/config"
-          "${haHttp}:/config/nix/http.yaml:ro"
         ];
         extraOptions = ["--network=host" "--memory=2g"];
       };

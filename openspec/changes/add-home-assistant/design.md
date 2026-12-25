@@ -106,15 +106,25 @@ link (Spinel/HDLC) is sensitive to delay and loss, and the stick has to be near 
 host anyway. Unverified: whether SMLIGHT's network-RCP mode is solid enough. Check
 before task 5.1; if it is, use it and skip the USB passthrough.
 
-### D6. Home Assistant config: Nix-owned package, UI-owned everything else
+### D6. Home Assistant config: seeded once, HTTP settings in the UI
 On first start, `configuration.yaml` is seeded (tmpfiles `C`, only if missing) with
-`default_config:` and `homeassistant: packages: !include_dir_named nix`. Nix
-symlinks `nix/http.yaml` in every activation:
-`use_x_forwarded_for: true`, `trusted_proxies: [127.0.0.1, ::1]`,
-`ip_ban_enabled: true`, `login_attempts_threshold: 5`. Plus `homeassistant:
-external_url: https://ha.hartj.es` and `internal_url: http://<vlan30-ip>:8123`, so
-Cast devices fetch media from an address they can reach. Everything else stays in
-`.storage` and is UI-managed.
+`default_config:`, the usual includes, and `homeassistant: packages:
+!include_dir_named nix` for any settings Nix may own later.
+
+The reverse-proxy settings can't come from Nix. Since 2026.8 Home Assistant
+configures the HTTP server in the UI only (Settings → System → Network → HTTP
+server). An `http:` block in YAML is imported once as a pending change, which
+reverts unless an admin confirms it within 5 minutes, and is ignored after that.
+That's what happened on the first deploy. So these are set in the UI: reverse
+proxy (X-Forwarded-For) on, trusted proxies `127.0.0.1` and `::1`, IP ban on,
+login attempts 5. They live in `.storage` and come back with a Home Assistant
+backup. `external_url: https://ha.hartj.es` and `internal_url:
+http://<vlan30-ip>:8123` are set in the same Network page, so Cast devices fetch
+media from an address they can reach.
+
+*Alternative considered:* writing the setting into `.storage` from Nix. That's
+undocumented internal state that Home Assistant rewrites, and it would fight the
+confirmation mechanism. Rejected.
 
 ### D7. Remote access: remotely managed cloudflared, no Access
 The same unit shape as `site-tunnel`. The token env file (`TUNNEL_TOKEN=`, not

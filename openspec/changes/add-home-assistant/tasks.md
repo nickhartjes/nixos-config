@@ -15,8 +15,8 @@
 
 ## 3. Home Assistant and remote access
 
-- [ ] 3.1 Add the Home Assistant container (D1: pinned digest, host network, `/var/lib/home-assistant:/config`, TZ, `--memory=2g`) and the seeded `configuration.yaml` + Nix-owned `nix/http.yaml` (D6). Verify on deploy: `http://<vlan30-ip>:8123` shows onboarding, and `configuration.yaml` isn't overwritten on a second deploy
-- [ ] 3.2 Onboard: create the owner user, enable TOTP for it, set the location/unit system. Verify that logging out and back in asks for the TOTP code
+- [ ] 3.1 Add the Home Assistant container (D1: pinned digest, host network, `/var/lib/home-assistant:/config`, TZ, `--memory=2g`) and the seeded `configuration.yaml` (D6). Verify on deploy: `http://<vlan30-ip>:8123` shows onboarding, and `configuration.yaml` isn't overwritten on a second deploy
+- [ ] 3.2 Onboard: create the owner user, enable TOTP for it, set the location/unit system. In Settings → System → Network, set the external/internal URLs and the HTTP server's reverse proxy (trusted proxies 127.0.0.1, ::1), IP ban and 5 login attempts, then confirm within 5 minutes (D6). Verify that logging out and back in asks for the TOTP code, and that `https://ha.hartj.es` no longer returns 400
 - [ ] 3.3 Create the remotely managed Cloudflare tunnel with `ha.hartj.es → http://127.0.0.1:8123`. Add `secrets/homelab-n100-04/ha-tunnel.env.age` (`TUNNEL_TOKEN=`, created by piping into `agenix -e` on stdin) to `secrets/secrets.nix` and `hosts/homelab-n100-04/secrets.nix`. Verify that `nix eval` of the secret path succeeds
 - [ ] 3.4 Add the `ha-tunnel` systemd unit, gated on the secret existing (same shape as `site-tunnel`). Verify that `https://ha.hartj.es` loads over mobile data and the companion app connects
 - [ ] 3.5 Add the Cloudflare WAF rule that blocks `ha.hartj.es` outside NL. Verify with a VPN exit outside NL that you get a Cloudflare block page, and from NL that the app still works
