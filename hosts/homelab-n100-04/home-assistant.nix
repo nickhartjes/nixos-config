@@ -33,7 +33,7 @@
   # The Zigbee SLZB-06, in coordinator mode on VLAN 30, e.g.
   # "tcp://10.0.30.20:6638" (its DHCP reservation). null until it's set up:
   # without it Zigbee2MQTT would only crash-loop.
-  zigbeeCoordinator = null;
+  zigbeeCoordinator = "tcp://10.0.30.79:6638"; # SLZB-06M Zigbee; reserve 10.0.30.79 for MAC c0:49:ef:01:33:bf in UniFi
   # Matches the coordinator firmware: "ember" (EmberZNet) or "zstack".
   zigbeeAdapter = "ember";
 
