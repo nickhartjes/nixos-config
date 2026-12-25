@@ -49,7 +49,8 @@
     environmentFile = config.age.secrets."bladmuziek/api.env".path;
     s3.garageEnvironmentFile = config.age.secrets."bladmuziek/garage.env".path;
     database = {
-      # onecli's Postgres container already binds 172.17.0.1:5432.
+      # Not 5432: onecli's Postgres container bound 172.17.0.1:5432 when this was
+      # set up (onecli is gone since 2026-12-25; the port stays so nothing moves).
       port = 5433;
       workerPasswordFile = config.age.secrets."bladmuziek/db-password".path;
     };
