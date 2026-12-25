@@ -42,6 +42,7 @@
   # firmware speaks 460800 baud without hardware flow control (SMLIGHT's
   # firmware catalog and Thread guide). null disables the border router.
   threadRadio = "/dev/serial/by-id/usb-SMLIGHT_SMLIGHT_SLZB-06M_fe4d0c8cfea5ed11830be8a32981d5c7-if00-port0";
+  otbrRestPort = 8081; # unauthenticated; dropped in the raw table except on lo
 
   # Pinned by digest. Updates are a reviewed bump, after a manual Home
   # Assistant backup (Settings → System → Backups → Back up now).
@@ -278,10 +279,28 @@ in {
   # front of them, and the guard there (components/nixos/virtualization/
   # docker.nix) drops new connections that don't come from a bridge, lo or
   # the tailnet. Hand wpan0 traffic back to FORWARD so OTBR's chains decide.
+  #
+  # The OTBR REST API has no auth and the image hardcodes
+  # `--rest-listen-address ::`. Tailscale's ts-input chain accepts everything
+  # on tailscale0 before nixos-fw runs, so a per-interface allow list cannot
+  # close it. Drop it in the raw table, which runs before both; only HA on
+  # loopback needs it. Each rule is deleted first so a firewall reload does
+  # not stack duplicates.
   networking.firewall.extraCommands = lib.mkIf (threadRadio != null) (lib.mkAfter ''
-    ip6tables -I DOCKER-USER -i wpan0 -j RETURN
-    ip6tables -I DOCKER-USER -o wpan0 -j RETURN
+    for ipt in iptables ip6tables; do
+      $ipt -t raw -D PREROUTING ! -i lo -p tcp --dport ${toString otbrRestPort} -j DROP 2>/dev/null || true
+      $ipt -t raw -I PREROUTING ! -i lo -p tcp --dport ${toString otbrRestPort} -j DROP
+    done
+    for dir in -i -o; do
+      ip6tables -D DOCKER-USER $dir wpan0 -j RETURN 2>/dev/null || true
+      ip6tables -I DOCKER-USER $dir wpan0 -j RETURN
+    done
   '');
+  networking.firewall.extraStopCommands = lib.mkIf (threadRadio != null) ''
+    for ipt in iptables ip6tables; do
+      $ipt -t raw -D PREROUTING ! -i lo -p tcp --dport ${toString otbrRestPort} -j DROP 2>/dev/null || true
+    done
+  '';
 
   # ---- MQTT, for Zigbee2MQTT. Loopback only; everything that uses it runs
   # on this host.
@@ -337,7 +356,8 @@ in {
       # off (vlan30 has no default route; Matter devices don't need IPv4
       # internet). The REST API (Home Assistant's OTBR integration,
       # http://127.0.0.1:8081) listens on all addresses, but the firewall
-      # leaves 8081 closed everywhere but loopback. The web UI is off.
+      # drops it in the raw table on every interface but lo (see the firewall
+      # section: tailscale0 cannot be closed in nixos-fw). The web UI is off.
       otbr = {
         image = images.otbr;
         autoStart = true;
@@ -349,7 +369,7 @@ in {
           BACKBONE_IF = iotIf;
           FIREWALL = "1";
           NAT64 = "0";
-          OTBR_REST_PORT = "8081";
+          OTBR_REST_PORT = toString otbrRestPort;
           OTBR_WEB = "0";
           OTBR_WEB_PORT = "8082";
           OTBR_WEB_INTERFACE = "127.0.0.1";

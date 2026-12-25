@@ -103,8 +103,10 @@ runs on the second SLZB-06M over **USB**:
 
 Consequences, accepted:
 - **Privileged, host network.** OTBR creates `wpan0`, sets routes and manages its
-  own ip6tables chains and ipsets in `FORWARD`. Its REST API on 8081 is reachable
-  on loopback only, through the host firewall. The web UI and NAT64 are off.
+  own ip6tables chains and ipsets in `FORWARD`. Its REST API on 8081 has no auth
+  and the image hardcodes `--rest-listen-address ::`, so it is closed with a
+  `raw`-table DROP on every interface but `lo`. A `nixos-fw` rule is not enough:
+  Tailscale's `ts-input` chain accepts all of `tailscale0` before `nixos-fw` runs. The web UI and NAT64 are off.
 - **`net.ipv6.conf.all.forwarding = 1`.** A border router has to forward between
   `wpan0` and `vlan30`. The kernel then skips RFC 4191 probing, so failover of
   routes to *other* border routers' networks (tado's) is slower. This reverses
