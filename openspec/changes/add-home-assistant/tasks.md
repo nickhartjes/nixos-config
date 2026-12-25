@@ -9,7 +9,7 @@
 
 ## 2. VLAN 30 interface and firewall
 
-- [ ] 2.1 Add the `vlan30` netdev/network to `hosts/homelab-n100-04/configuration.nix` (D2: DHCPv4 without gateway/DNS, RA without default route, RIO accepted). Verify with `just deploy homelab-n100-04`: `ip -br addr show vlan30` shows an address and `ip route` / `ip -6 route` have no default via vlan30
+- [x] 2.1 Add the `vlan30` netdev/network to `hosts/homelab-n100-04/configuration.nix` (D2: DHCPv4 without gateway/DNS, RA without default route, RIO accepted). Verify with `just deploy homelab-n100-04`: `ip -br addr show vlan30` shows an address and `ip route` / `ip -6 route` have no default via vlan30
 - [ ] 2.2 Add the vlan30 firewall rules (D3) in a new `hosts/homelab-n100-04/home-assistant.nix`, imported from `default.nix`, with comments explaining each port. Verify that `nmap -sT -p- <vlan30-ip>` from a VLAN 30 client shows only 8123/tcp open (UDP is open on vlan30 by design, D3)
 - [ ] 2.3 Add `home-assistant` to homelab-n100-04's roles in `hosts/registry.nix`. Verify that `nix flake check` passes
 
