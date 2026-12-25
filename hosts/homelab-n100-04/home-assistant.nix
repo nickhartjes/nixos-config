@@ -19,9 +19,9 @@
 # an age-encrypted archive of the Zigbee2MQTT and Matter server state, both
 # copied to the home-backup bucket. Restore: HOME-ASSISTANT.md.
 #
-# Not here yet: the OpenThread Border Router for the second SLZB-06 (tasks
-# 5.4-5.5). Until then Thread devices are reached through the existing border
-# routers (tado-bridge-x, Google), via the RA routes vlan30 accepts.
+# Thread: Home Assistant's own border router (otbr below) on the second
+# SLZB-06M over USB, plus the existing ones (tado-bridge-x, Google), reached
+# through the RA routes vlan30 accepts.
 {
   config,
   lib,
@@ -37,6 +37,12 @@
   # Matches the coordinator firmware: "ember" (EmberZNet) or "zstack".
   zigbeeAdapter = "ember";
 
+  # The Thread SLZB-06M: SMLIGHT's "Matter-over-Thread" (OpenThread RCP)
+  # firmware, radio mode "Thread to remote OTBR", connection mode USB. Its
+  # firmware speaks 460800 baud without hardware flow control (SMLIGHT's
+  # firmware catalog and Thread guide). null disables the border router.
+  threadRadio = "/dev/serial/by-id/usb-SMLIGHT_SMLIGHT_SLZB-06M_fe4d0c8cfea5ed11830be8a32981d5c7-if00-port0";
+
   # Pinned by digest. Updates are a reviewed bump, after a manual Home
   # Assistant backup (Settings → System → Backups → Back up now).
   images = {
@@ -45,11 +51,15 @@
     # The Open Home Foundation's matter.js server, the drop-in successor of
     # python-matter-server (whose images stopped in 2025).
     matter-server = "ghcr.io/matter-js/matterjs-server:1.6.2@sha256:586a52ccca1f6818f852751c0df6668a5111fc25384bb24478a27b566b994dbb";
+    # Home Assistant's OTBR app (same binaries) with standalone start scripts,
+    # since the official app only runs under the Supervisor.
+    otbr = "ghcr.io/ownbee/hass-otbr-docker:d8945fd@sha256:70bdba58d5194bebbb66fdb8700e664009f50bd5cd887dec70f9640fafee3797";
   };
 
   haDir = "/var/lib/home-assistant";
   z2mDir = "/var/lib/zigbee2mqtt";
   matterDir = "/var/lib/matter-server";
+  otbrDir = "/var/lib/otbr";
 
   secret = name: ../../secrets/homelab-n100-04/${name}.age;
   has = name: builtins.pathExists (secret name);
@@ -134,15 +144,16 @@
     rclone copy --stats-one-line --stats 0 ${haDir}/backups "$dst/ha/" --include '*.tar'
 
     echo "--- radio and fabric state"
-    # Zigbee network key and coordinator backup, Matter fabric credentials.
+    # Zigbee network key and coordinator backup, Matter fabric credentials,
+    # the Thread network's dataset (losing it means re-pairing Thread devices).
     # Stopped for the copy so the files are consistent; Zigbee2MQTT writes its
     # coordinator backup on stop. Zigbee devices keep their bindings meanwhile.
     units=()
-    for u in docker-zigbee2mqtt.service docker-matter-server.service; do
+    for u in docker-zigbee2mqtt.service docker-matter-server.service docker-otbr.service; do
       if systemctl is-active --quiet "$u"; then units+=("$u"); fi
     done
     dirs=()
-    for d in ${z2mDir} ${matterDir}; do
+    for d in ${z2mDir} ${matterDir} ${otbrDir}; do
       if [ -d "$d" ]; then dirs+=("''${d#/}"); fi
     done
     if [ ''${#dirs[@]} -gt 0 ]; then
@@ -216,6 +227,7 @@ in {
       "f ${haDir}/scenes.yaml 0640 root root -"
       # The matter.js server image runs as uid 1000.
       "d ${matterDir} 0750 1000 1000 - -"
+      "d ${otbrDir} 0750 root root - -"
     ]
     ++ lib.optionals zigbeeReady [
       "d ${z2mDir} 0750 root root - -"
@@ -248,10 +260,28 @@ in {
   boot.kernel.sysctl = {
     "net.netfilter.nf_conntrack_udp_timeout" = 3700;
     "net.netfilter.nf_conntrack_udp_timeout_stream" = 3700;
-    # With forwarding on, the kernel skips the reachability probing (RFC 4191)
-    # that lets Thread routes fail over between border routers.
-    "net.ipv6.conf.all.forwarding" = 0;
+    # A border router forwards between wpan0 (Thread) and vlan30, so IPv6
+    # forwarding is on. The cost (matter.js server's os_requirements.md): the
+    # kernel then skips RFC 4191 reachability probing, so a route to another
+    # border router's Thread network (tado's) fails over more slowly when that
+    # router goes away. Our own Thread network is unaffected: it's local.
+    # networkd processes RA itself, so vlan30 keeps learning routes.
+    "net.ipv6.conf.all.forwarding" = lib.mkForce (
+      if threadRadio != null
+      then 1
+      else 0
+    );
   };
+
+  # Thread <-> IoT VLAN forwarding. OTBR adds its own ip6tables chains at the
+  # top of FORWARD, but a Docker restart puts the DOCKER-USER jump back in
+  # front of them, and the guard there (components/nixos/virtualization/
+  # docker.nix) drops new connections that don't come from a bridge, lo or
+  # the tailnet. Hand wpan0 traffic back to FORWARD so OTBR's chains decide.
+  networking.firewall.extraCommands = lib.mkIf (threadRadio != null) (lib.mkAfter ''
+    ip6tables -I DOCKER-USER -i wpan0 -j RETURN
+    ip6tables -I DOCKER-USER -o wpan0 -j RETURN
+  '');
 
   # ---- MQTT, for Zigbee2MQTT. Loopback only; everything that uses it runs
   # on this host.
@@ -299,6 +329,40 @@ in {
         };
         volumes = ["${matterDir}:/data"];
         extraOptions = ["--network=host" "--memory=512m"];
+      };
+    }
+    // lib.optionalAttrs (threadRadio != null) {
+      # Privileged with host networking, as upstream requires: it creates
+      # wpan0, sets routes, and manages ip6tables chains and ipsets. NAT64 is
+      # off (vlan30 has no default route; Matter devices don't need IPv4
+      # internet). The REST API (Home Assistant's OTBR integration,
+      # http://127.0.0.1:8081) listens on all addresses, but the firewall
+      # leaves 8081 closed everywhere but loopback. The web UI is off.
+      otbr = {
+        image = images.otbr;
+        autoStart = true;
+        environment = {
+          TZ = "Europe/Amsterdam";
+          DEVICE = "/dev/ttyOTBR";
+          BAUDRATE = "460800";
+          FLOW_CONTROL = "0";
+          BACKBONE_IF = iotIf;
+          FIREWALL = "1";
+          NAT64 = "0";
+          OTBR_REST_PORT = "8081";
+          OTBR_WEB = "0";
+          OTBR_WEB_PORT = "8082";
+          OTBR_WEB_INTERFACE = "127.0.0.1";
+          AUTOFLASH_FIRMWARE = "0";
+          OTBR_LOG_LEVEL = "notice";
+        };
+        volumes = ["${otbrDir}:/data/thread"];
+        extraOptions = [
+          "--network=host"
+          "--privileged"
+          "--memory=256m"
+          "--device=${toString threadRadio}:/dev/ttyOTBR"
+        ];
       };
     }
     // lib.optionalAttrs zigbeeReady {

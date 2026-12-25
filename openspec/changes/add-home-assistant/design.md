@@ -90,21 +90,31 @@ discovery into Home Assistant. Zigbee2MQTT's config is seeded from Nix on first
 start only, because Zigbee2MQTT writes device state back into its configuration.
 Secrets (MQTT password, network key) go in a separate `secret.yaml`.
 
-### D5. Thread: use the existing border routers first, then add our own
-Phase 1 doesn't run an OTBR. The Matter server (the OHF matter.js server, the
-successor of python-matter-server, which stopped getting images in 2025) reaches tado X devices (shared from
-the tado app) and Google-network devices through their own border routers, over the
-RIO routes from D2. Phase 2 adds OTBR (`openthread/border-router` style image) for
-the second SLZB-06, with `--backbone-interface vlan30`, NET_ADMIN and `/dev/net/tun`.
-It becomes Home Assistant's preferred Thread network, and its credentials are
-shared to Google through the companion app so new devices join one network. OTBR
-changes host networking (wpan0, ip6 forwarding, ip6tables rules). That's why it
-comes last and gets its own verification.
+### D5. Thread: our own border router on USB, next to the existing ones
+The Matter server reaches devices on tado's and Google's Thread networks through
+their border routers, over the RIO routes from D2. Home Assistant's own network
+runs on the second SLZB-06M over **USB**:
+- **Firmware:** SMLIGHT's "Matter-over-Thread" (OpenThread RCP), radio mode
+  "Thread to remote OTBR", 460800 baud, no hardware flow control.
+- **Border router:** OTBR from `ghcr.io/ownbee/hass-otbr-docker`, which is Home
+  Assistant's OTBR app with standalone start scripts. The official app only runs
+  under the Supervisor, and the `openthread/otbr` image is the Ubuntu 18.04 CI
+  image.
 
-The Thread stick connects over **USB to homelab-n100-04** by default. OTBR's RCP
-link (Spinel/HDLC) is sensitive to delay and loss, and the stick has to be near the
-host anyway. Unverified: whether SMLIGHT's network-RCP mode is solid enough. Check
-before task 5.1; if it is, use it and skip the USB passthrough.
+Consequences, accepted:
+- **Privileged, host network.** OTBR creates `wpan0`, sets routes and manages its
+  own ip6tables chains and ipsets in `FORWARD`. Its REST API on 8081 is reachable
+  on loopback only, through the host firewall. The web UI and NAT64 are off.
+- **`net.ipv6.conf.all.forwarding = 1`.** A border router has to forward between
+  `wpan0` and `vlan30`. The kernel then skips RFC 4191 probing, so failover of
+  routes to *other* border routers' networks (tado's) is slower. This reverses
+  the earlier forwarding=0 choice.
+- **The DOCKER-USER guard returns `wpan0` traffic to `FORWARD`,** so OTBR's chains
+  decide even after a Docker restart puts DOCKER-USER first again.
+
+In Home Assistant, the Thread network becomes the preferred one. Its credentials
+are shared to Android (companion app → Sync Thread credentials), so new Matter
+devices join it.
 
 ### D6. Home Assistant config: seeded once, HTTP settings in the UI
 On first start, `configuration.yaml` is seeded (tmpfiles `C`, only if missing) with
