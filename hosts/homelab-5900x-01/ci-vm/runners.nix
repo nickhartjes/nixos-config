@@ -4,21 +4,11 @@
   pkgs,
   ...
 }: let
-  # Repo-scoped self-hosted GitHub Actions runners, moved here from WSL on this
-  # same PC (hosts/wsl-t3/github-runner.nix), which is down while NixOS runs.
+  # Repo-scoped self-hosted GitHub Actions runners that need Docker, inside the CI VM.
+  # default.nix holds the registration tokens and says how to make one.
   #
-  # A job runs as the module's dynamic user with ProtectHome, so it cannot read
-  # /home. It reaches Docker for Testcontainers through the docker group, and
-  # the docker group is root on this host: a job can take over the machine that
-  # also holds nh's desktop session. That was chosen knowingly; the plan is to
-  # move the runners into VMs.
-  #
-  # A registration token is consumed on first registration; the runner then
-  # keeps its own credentials under /var/lib/github-runner/<name>/. A runner is
-  # defined only once its token file exists, so the host deploys before that.
-  # Make a token (valid for one hour) with
-  #   gh api -X POST /repos/<repo>/actions/runners/registration-token --jq .token
-  # and pipe it into `agenix -e homelab-5900x-01/<name>-runner-token.age`.
+  # A job runs as the module's dynamic user. It reaches Docker for Testcontainers through
+  # the docker group, so it can become root in this VM, and in no more than that.
   runners = {
     velomo-rebuild = "Dealdodo/velomo-rebuild";
     velomo-scraper-rebuild = "Dealdodo/velomo-scraper-rebuild";
@@ -53,9 +43,11 @@
     pango
     systemd # libudev
   ];
-  tokenFile = name: ../../secrets/homelab-5900x-01 + "/${name}-runner-token.age";
-  secretName = name: "homelab-5900x-01/${name}-runner-token";
-  ready = lib.filterAttrs (name: _: builtins.pathExists (tokenFile name)) runners;
+  # default.nix passes the tokens in as system credentials, which a runner's unit does not
+  # see; ci-runner-tokens copies them to files that it does. Only root reads them.
+  tokenDir = "/run/ci-runner-tokens";
+  tokenFile = name: "${tokenDir}/${name}";
+  ready = lib.filterAttrs (name: _: builtins.elem name config.ci.runners) runners;
 
   mkRunner = name: repo: let
     # On disk, kept between jobs and restarts: Gradle's caches and the tools
@@ -68,7 +60,7 @@
     # take each other's registration, and WSL's must survive a boot into Windows.
     name = "homelab-5900x-01-${name}";
     url = "https://github.com/${repo}";
-    tokenFile = config.age.secrets.${secretName name}.path;
+    tokenFile = tokenFile name;
     # The workflows target `runs-on: [self-hosted, wsl-t3]`; keeping that label
     # means they need no change.
     extraLabels = ["wsl-t3" "homelab-5900x-01" name];
@@ -103,10 +95,6 @@
       # systemd mounts a dynamic user's cache directory noexec; mise's tools
       # and Gradle's native libraries run from it.
       ExecPaths = ["/var/cache/private/github-runner-${name}"];
-      # Below the desktop session: CI waits, the person at the screen doesn't.
-      CPUWeight = 20;
-      IOWeight = 20;
-      Nice = 10;
       # The module's 0066 would carry over into images built from the checkout, whose
       # server runs as another user and could not read its files.
       UMask =
@@ -118,7 +106,7 @@
           # Run JS actions on Node 24; the runner's node20 externals are missing.
           "FORCE_JAVASCRIPT_ACTIONS_TO_NODE24=true"
           # mise's downloaded tools are generic Linux binaries: run them through
-          # nix-ld (hosts/common), as in a login shell. A service does not read
+          # nix-ld (guest.nix), as in a login shell. A service does not read
           # /etc/set-environment, so the variables are set here.
           "NIX_LD=${config.environment.variables.NIX_LD}"
           "NIX_LD_LIBRARY_PATH=${config.environment.variables.NIX_LD_LIBRARY_PATH}${lib.optionalString (name == "cresendo-bladmuziek") ":${lib.makeLibraryPath chromiumLibs}"}"
@@ -144,28 +132,64 @@
         ++ lib.optional (name == "cresendo-bladmuziek") "PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1";
     };
   };
+
+  # The cycling-hub runner for holdout-image, which needs Docker; the others are on the host
+  # (../cycling-hub-runner.nix). GitHub matches labels as a subset, so any `fietshub` job
+  # may land here as well.
+  hub = "cycling-hub-docker";
+  hubReady = builtins.elem hub config.ci.runners;
 in {
-  # Containers log to Docker's own files, not journald: journald rate-limits
-  # docker.service as one source and dropped the PostgreSQL "ready" line that
-  # Testcontainers waits for (see hosts/wsl-t3/default.nix).
-  virtualisation.docker.logDriver = "local";
-
-  age.secrets =
-    lib.mapAttrs' (name: _:
-      lib.nameValuePair (secretName name) {
-        file = tokenFile name;
-        # The runner module copies tokenFile in a root ExecStartPre ("+"), so root may own it.
-        mode = "400";
-      })
-    ready;
-
-  services.github-runners = lib.mapAttrs mkRunner ready;
-
-  # Playwright's Chromium drops its renderers' capabilities (capset) and, with its
-  # namespace sandbox, chroots them; the module's deny list has both, so every new
-  # page crashed ("Target crashed"). Entries after the deny list take these two off
-  # it. Both only take power away from the calling process. As in cycling-hub-runner.nix.
-  systemd.services.github-runner-cresendo-bladmuziek = lib.mkIf (ready ? cresendo-bladmuziek) {
-    serviceConfig.SystemCallFilter = lib.mkAfter ["chroot" "capset"];
+  options.ci.runners = lib.mkOption {
+    type = lib.types.listOf lib.types.str;
+    default = [];
+    description = "The runners that have a registration token.";
   };
+
+  config = lib.mkMerge [
+    {
+      systemd.services.ci-runner-tokens = {
+        description = "Registration tokens for the CI runners";
+        requiredBy = map (name: "github-runner-${name}.service") config.ci.runners;
+        before = map (name: "github-runner-${name}.service") config.ci.runners;
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+          LoadCredential = config.ci.runners;
+        };
+        script = ''
+          install -d -m 700 ${tokenDir}
+          for name in ${lib.escapeShellArgs config.ci.runners}; do
+            install -m 400 "$CREDENTIALS_DIRECTORY/$name" "${tokenDir}/$name"
+          done
+        '';
+      };
+
+      services.github-runners = lib.mapAttrs mkRunner ready;
+
+      # Playwright's Chromium drops its renderers' capabilities (capset) and, with its
+      # namespace sandbox, chroots them; the module's deny list has both, so every new
+      # page crashed ("Target crashed"). Entries after the deny list take these two off
+      # it. Both only take power away from the calling process. As in cycling-hub-runner.nix.
+      systemd.services.github-runner-cresendo-bladmuziek = lib.mkIf (ready ? cresendo-bladmuziek) {
+        serviceConfig.SystemCallFilter = lib.mkAfter ["chroot" "capset"];
+      };
+    }
+
+    (lib.mkIf hubReady {
+      users.users.fietshub-ci = {
+        isSystemUser = true;
+        group = "fietshub-ci";
+        description = "cycling-hub CI runner";
+      };
+      users.groups.fietshub-ci = {};
+
+      services.github-runners.${hub} = import ../cycling-hub-runner-common.nix {
+        inherit lib pkgs;
+        name = hub;
+        tokenFile = tokenFile hub;
+        docker = true;
+      };
+      systemd.services."github-runner-${hub}".serviceConfig.SystemCallFilter = lib.mkAfter ["chroot" "capset"];
+    })
+  ];
 }

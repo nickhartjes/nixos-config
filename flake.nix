@@ -78,6 +78,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # NixOS guests in lightweight VMs: the CI VM on homelab-5900x-01.
+    microvm = {
+      url = "github:microvm-nix/microvm.nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Claude Code skill sources, consumed by
     # components/home-manager/application/ai/claude-code.nix. Pinned here
     # rather than installed as plugins so updates go through flake.lock.
