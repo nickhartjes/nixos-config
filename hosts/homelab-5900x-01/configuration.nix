@@ -63,7 +63,7 @@ in {
 
   # ---- Secrets: the host key only (mkForce: users/nh/secrets.nix adds
   # /home/nh/.ssh paths). None of nh's own secrets are decrypted here, because
-  # CI jobs on this host can become root through Docker.
+  # CI jobs run on this machine.
   age.identityPaths = lib.mkForce ["/etc/ssh/ssh_host_ed25519_key"];
   nh.secrets.core.enable = false;
   nh.secrets.extras.enable = false;
