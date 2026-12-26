@@ -78,7 +78,9 @@ in {
 
       microvm = {
         hypervisor = "qemu";
-        vcpu = 16;
+        # All of the host's threads: velomo-rebuild runs one test JVM per six cores, and 16
+        # made its build three times as long. The desktop goes first (CPUWeight below).
+        vcpu = 24;
         # Shared with the desktop: the guest hands back what it does not use (balloon).
         mem = 28 * 1024;
         balloon = true;
@@ -145,10 +147,15 @@ in {
   # Also on every firewall (re)load, after docker.nix rebuilds DOCKER-USER (mkAfter).
   networking.firewall.extraCommands = lib.mkAfter addRules;
 
-  systemd.services."microvm@${vm}".serviceConfig = {
-    # Below the desktop session: CI waits, the person at the screen doesn't.
-    CPUWeight = 20;
-    IOWeight = 20;
-    Nice = 10;
+  systemd.services."microvm@${vm}" = {
+    # microvm.nix restarts the VM when the guest's system changes, but not when only its
+    # CPUs, memory or disks do.
+    restartTriggers = [config.microvm.vms.${vm}.config.config.microvm.declaredRunner];
+    serviceConfig = {
+      # Below the desktop session: CI waits, the person at the screen doesn't.
+      CPUWeight = 20;
+      IOWeight = 20;
+      Nice = 10;
+    };
   };
 }
