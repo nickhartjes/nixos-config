@@ -146,6 +146,50 @@ deploy-velomo:
 deploy-wsl TARGET="wsl-t3":
     just deploy wsl-t3 --target-host nh@{{TARGET}}
 
+# Build nickhartjes.nl and publish it on homelab-n100-02 (hosts/homelab-n100-02/sites.nix).
+# Always through `npm run test:pii` (check, build, PII gate), never a bare
+# `npm run build`. Refuses a dirty tree (the footer names the commit) unless
+# ALLOW_DIRTY=1. status.json is not part of the site: hartzner-status-fetch
+# writes it outside the root, so --delete never touches it.
+deploy-nickhartjes-nl SITE="~/projects/personal/nickhartjes.nl" HOST="homelab-n100-02":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    site="{{SITE}}"
+    cd "${site/#\~/$HOME}"
+    if [ -n "$(git status --porcelain)" ] && [ "${ALLOW_DIRTY:-}" != 1 ]; then
+        echo "$(pwd) has uncommitted changes; commit them or set ALLOW_DIRTY=1" >&2
+        exit 1
+    fi
+    [ -d node_modules ] || npm ci
+    rm -rf dist
+    npm run test:pii
+    test -f dist/index.html || { echo "dist/index.html missing" >&2; exit 1; }
+    if [ -e dist/status.json ]; then
+        echo "dist/status.json exists: sample status data must not ship" >&2
+        exit 1
+    fi
+    # _headers is for static hosts; nginx sets those headers itself.
+    rsync -az --delete --chmod=D755,F644 --exclude=_headers dist/ "{{HOST}}:/var/www/nickhartjes.nl/"
+    echo "Published $(git rev-parse --short HEAD) to {{HOST}}:/var/www/nickhartjes.nl"
+
+# Publish the Rondigo coming-soon page (cycling-hub deploy/rondigo-coming-soon)
+# on homelab-n100-02, served for rondigo.cc/.nl/.be/.de (.eu redirects). Runs
+# the page's own check first; the check, README and sources stay behind.
+deploy-rondigo-coming-soon SRC="~/projects/personal/cycling-hub/deploy/rondigo-coming-soon" HOST="homelab-n100-02":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    src="{{SRC}}"
+    cd "${src/#\~/$HOME}"
+    if [ -f check.py ]; then python3 -I check.py; fi
+    for f in index.html nl/index.html en/index.html; do
+        test -f "$f" || { echo "$f missing in $(pwd)" >&2; exit 1; }
+    done
+    rsync -az --delete --chmod=D755,F644 \
+        --exclude=check.py --exclude=README.md --exclude='*.example' \
+        --exclude=og.html --exclude=__pycache__ \
+        ./ "{{HOST}}:/var/www/rondigo.cc/"
+    echo "Published $(pwd) to {{HOST}}:/var/www/rondigo.cc"
+
 # Watch the crawler's Chrome pool (hosts/homelab-n100-03/crawler.nix). CDP is
 # open to homelab-um773-01 only, so this tunnels the four ports over SSH to
 # localhost:9222-9225, lists each container's open tabs, and keeps the tunnel

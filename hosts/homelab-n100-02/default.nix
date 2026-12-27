@@ -11,6 +11,7 @@
     ./disko-config.nix
     ./configuration.nix
     ./static-site.nix
+    ./hartzner-status.nix
     ./bladmuziek.nix
     ./rakazo.nix
     ./github-runner.nix

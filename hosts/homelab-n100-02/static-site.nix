@@ -10,6 +10,9 @@
   tunnelSecret = ../../secrets/homelab-n100-02/site-tunnel.env.age;
   tunnelReady = builtins.pathExists tunnelSecret;
 in {
+  # nickhartjes.nl and the Rondigo coming-soon page share this nginx.
+  imports = [./sites.nix];
+
   # ---- A static site, published through a Cloudflare Tunnel.
   # Files are pushed by rsync (as nh) into /var/www/site; nginx serves them on
   # localhost only. cloudflared dials out to Cloudflare, so there is no inbound
