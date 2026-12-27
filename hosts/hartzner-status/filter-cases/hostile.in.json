@@ -1,0 +1,7 @@
+{"version":1,"lab":"hartzner","generatedAt":"2026-12-27T15:00:30Z","extra":"leak","hosts":[
+ {"id":"hz-cloud-01","online":true,"cpuPercent":1},
+ {"id":"homelab-n100-02","online":"yes","lastSeen":"<script>alert(1)</script>","uptimeSeconds":"3542400","cpuPercent":"7.1","memPercent":38.2,"hostname":"secret","ip":"100.64.0.1",
+  "cpu24h":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,"26",null,{"x":1}]},
+ {"id":"homelab-n100-04","online":true,"cpuPercent":-5,"memPercent":250,"uptimeSeconds":-1,"cpu24h":"nope"},
+ {"id":"homelab-n100-04","online":true,"cpuPercent":1},
+ "garbage"]}
