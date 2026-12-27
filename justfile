@@ -147,10 +147,14 @@ deploy-wsl TARGET="wsl-t3":
     just deploy wsl-t3 --target-host nh@{{TARGET}}
 
 # Build nickhartjes.nl and publish it on homelab-n100-02 (hosts/homelab-n100-02/sites.nix).
-# Always through `npm run test:pii` (check, build, PII gate), never a bare
-# `npm run build`. Refuses a dirty tree (the footer names the commit) unless
-# ALLOW_DIRTY=1. status.json is not part of the site: hartzner-status-fetch
-# writes it outside the root, so --delete never touches it.
+# Builds both designs (SITE_DIRECTION=trace and =boxes) into
+# /var/www/nickhartjes.nl/{trace,boxes}/; nginx serves whichever `current`
+# points at, so a deploy never changes the chosen design. Switch with
+# `just nickhartjes-design boxes`. Each build goes through `npm run test:pii`
+# (check, build, PII gate), never a bare `npm run build`. Refuses a dirty tree
+# (the footer names the commit) unless ALLOW_DIRTY=1. status.json is not part
+# of the site: hartzner-status-fetch writes it outside the root, so --delete
+# never touches it.
 deploy-nickhartjes-nl SITE="~/projects/personal/nickhartjes.nl" HOST="homelab-n100-02":
     #!/usr/bin/env bash
     set -euo pipefail
@@ -161,16 +165,36 @@ deploy-nickhartjes-nl SITE="~/projects/personal/nickhartjes.nl" HOST="homelab-n1
         exit 1
     fi
     [ -d node_modules ] || npm ci
-    rm -rf dist
-    npm run test:pii
-    test -f dist/index.html || { echo "dist/index.html missing" >&2; exit 1; }
-    if [ -e dist/status.json ]; then
-        echo "dist/status.json exists: sample status data must not ship" >&2
-        exit 1
-    fi
-    # _headers is for static hosts; nginx sets those headers itself.
-    rsync -az --delete --chmod=D755,F644 --exclude=_headers dist/ "{{HOST}}:/var/www/nickhartjes.nl/"
-    echo "Published $(git rev-parse --short HEAD) to {{HOST}}:/var/www/nickhartjes.nl"
+    for dir in trace boxes; do
+        rm -rf dist
+        SITE_DIRECTION="$dir" npm run test:pii
+        test -f dist/index.html || { echo "dist/index.html missing ($dir)" >&2; exit 1; }
+        if [ -e dist/status.json ]; then
+            echo "dist/status.json exists: sample status data must not ship" >&2
+            exit 1
+        fi
+        # _headers is for static hosts; nginx sets those headers itself.
+        rsync -az --delete --mkpath --chmod=D755,F644 --exclude=_headers dist/ "{{HOST}}:/var/www/nickhartjes.nl/$dir/"
+    done
+    # First deploy: start on trace. Never moves an existing choice.
+    ssh "{{HOST}}" 'cd /var/www/nickhartjes.nl && { [ -L current ] || ln -s trace current; }'
+    echo "Published $(git rev-parse --short HEAD) to {{HOST}}:/var/www/nickhartjes.nl (serving: $(ssh "{{HOST}}" readlink /var/www/nickhartjes.nl/current))"
+
+# Choose the design nickhartjes.nl serves: trace or boxes. Without DESIGN, shows
+# the current one. Swaps the `current` symlink atomically: no build, live at
+# once, and the next deploy keeps it. Both designs stay at /design/<name>/.
+nickhartjes-design DESIGN="" HOST="homelab-n100-02":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    root=/var/www/nickhartjes.nl
+    case "{{DESIGN}}" in
+        "") echo "nickhartjes.nl serves: $(ssh "{{HOST}}" readlink "$root/current")"; exit 0 ;;
+        trace|boxes) ;;
+        *) echo "DESIGN must be trace or boxes, got '{{DESIGN}}'" >&2; exit 1 ;;
+    esac
+    ssh "{{HOST}}" "cd $root && test -f {{DESIGN}}/index.html && ln -sfn {{DESIGN}} .current.new && mv -T .current.new current" \
+        || { echo "{{DESIGN}} is not deployed on {{HOST}}; run just deploy-nickhartjes-nl first" >&2; exit 1; }
+    echo "nickhartjes.nl now serves {{DESIGN}}"
 
 # Publish the Rondigo coming-soon page (cycling-hub deploy/rondigo-coming-soon)
 # on homelab-n100-02, served for rondigo.cc/.nl/.be/.de (.eu redirects). Runs
