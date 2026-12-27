@@ -98,13 +98,20 @@
 
     web.wait_for_unit("nginx.service")
     web.wait_for_open_port(8787)
+    # tmpfiles made `current` -> trace; both designs are deployed side by side.
+    assert web.succeed("readlink /var/www/nickhartjes.nl/current").strip() == "trace"
+    for d in ["trace", "boxes"]:
+        r = f"/var/www/nickhartjes.nl/{d}"
+        web.succeed(
+            f"install -d -o nh {r}/cv/tok123 {r}/_astro {r}/projects/velomo",
+            f"echo home-{d} > {r}/index.html",
+            f"echo missing > {r}/404.html",
+            f"echo cv > {r}/cv/tok123/index.html",
+            f"echo velomo > {r}/projects/velomo/index.html",
+            f"echo 'x' > {r}/_astro/app.js",
+        )
     web.succeed(
-        "install -d -o nh /var/www/nickhartjes.nl/cv/tok123 /var/www/nickhartjes.nl/_astro /var/www/nickhartjes.nl/projects/velomo /var/www/rondigo.cc/nl /var/www/rondigo.cc/en",
-        "echo home > /var/www/nickhartjes.nl/index.html",
-        "echo missing > /var/www/nickhartjes.nl/404.html",
-        "echo cv > /var/www/nickhartjes.nl/cv/tok123/index.html",
-        "echo velomo > /var/www/nickhartjes.nl/projects/velomo/index.html",
-        "echo 'x' > /var/www/nickhartjes.nl/_astro/app.js",
+        "install -d -o nh /var/www/rondigo.cc/nl /var/www/rondigo.cc/en",
         "echo picker > /var/www/rondigo.cc/index.html",
         "echo nl > /var/www/rondigo.cc/nl/index.html",
         "echo en > /var/www/rondigo.cc/en/index.html",
@@ -130,6 +137,16 @@
         expect("nickhartjes.nl", path, 404)
     assert "missing" in web.succeed("curl -s -H 'Host: nickhartjes.nl' http://127.0.0.1:8787/cv/")
     assert "tok123" not in web.succeed("curl -s -H 'Host: nickhartjes.nl' http://127.0.0.1:8787/cv/")
+
+    # The design switch (`just nickhartjes-design`): an atomic symlink swap, live at once.
+    assert "home-trace" in web.succeed("curl -s -H 'Host: nickhartjes.nl' http://127.0.0.1:8787/")
+    web.succeed("cd /var/www/nickhartjes.nl && su nh -s /bin/sh -c 'ln -sfn boxes .current.new && mv -T .current.new current'")
+    assert "home-boxes" in web.succeed("curl -s -H 'Host: nickhartjes.nl' http://127.0.0.1:8787/")
+    expect("nickhartjes.nl", "/cv/tok123/", 200, x_robots_tag="noindex, nofollow")
+    expect("nickhartjes.nl", "/status.json", 200, cache_control="no-cache")
+    # A re-run of tmpfiles keeps the choice.
+    web.succeed("systemd-tmpfiles --create")
+    assert web.succeed("readlink /var/www/nickhartjes.nl/current").strip() == "boxes"
 
     expect("www.nickhartjes.nl", "/x?y=1", 301, location="https://nickhartjes.nl/x?y=1")
     expect("rondigo.cc", "/", 200)

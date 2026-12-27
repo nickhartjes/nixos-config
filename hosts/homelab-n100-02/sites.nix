@@ -4,7 +4,10 @@
 # default for any other name.
 #
 # Files arrive by rsync as nh (`just deploy-nickhartjes-nl`,
-# `just deploy-rondigo-coming-soon`). status.json lives outside the site root
+# `just deploy-rondigo-coming-soon`). nickhartjes.nl is built twice, once per
+# design, into /var/www/nickhartjes.nl/{trace,boxes}; nginx serves the `current`
+# symlink, which `just nickhartjes-design` swaps (no open_file_cache, so the
+# swap is live on the next request). status.json lives outside the site root
 # (hartzner-status.nix writes it), so an rsync --delete never removes it.
 #
 # These headers replace the site's public/_headers (a GitHub Pages/Cloudflare
@@ -16,6 +19,7 @@
 # and is not served here.
 {lib, ...}: let
   nickhartjesRoot = "/var/www/nickhartjes.nl";
+  nickhartjesServed = "${nickhartjesRoot}/current";
   rondigoRoot = "/var/www/rondigo.cc";
   statusFile = "/var/lib/hartzner-status/status.json";
 
@@ -89,6 +93,8 @@
 in {
   systemd.tmpfiles.rules = [
     "d ${nickhartjesRoot} 0755 nh users - -"
+    # Only if missing: never undoes `just nickhartjes-design`.
+    "L ${nickhartjesServed} - - - - trace"
     "d ${rondigoRoot} 0755 nh users - -"
   ];
 
@@ -104,7 +110,7 @@ in {
     '';
 
     virtualHosts."nickhartjes.nl" = {
-      root = nickhartjesRoot;
+      root = nickhartjesServed;
       extraConfig = staticServer + nickhartjesHeaders;
       locations = {
         # Astro writes /page/index.html (or page.html with format: file).
