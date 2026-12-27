@@ -9,6 +9,7 @@
     ./configuration.nix
     ./support.nix
     ./home-assistant.nix
+    ./hartzner-status.nix
     ./secrets.nix
   ];
 }

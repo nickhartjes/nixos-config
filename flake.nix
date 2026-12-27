@@ -205,6 +205,11 @@
     packages =
       forAllSystems (system: import ./pkgs nixpkgs.legacyPackages.${system});
 
+    # Hartzner status pipeline and the homelab-n100-02 sites (VM test included).
+    checks.x86_64-linux = import ./hosts/hartzner-status/checks.nix {
+      pkgs = nixpkgs.legacyPackages.x86_64-linux;
+    };
+
     formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.alejandra);
     devShells = forAllSystems (system: {
       default = nixpkgs.legacyPackages.${system}.mkShell {
