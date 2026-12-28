@@ -14,6 +14,11 @@
       grafana = "grafana-rondigo.hartj.es";
       mail = "mailpit-rondigo.hartj.es";
     };
+    # The monthly knooppunten import (easy-rides), in its own unit with its own 3G cap
+    # (osmium peaks at about 2.1 GB; the box has 16 GB). After deploying: run
+    # `sudo fietshub-staging-knooppunten import`, then `status`, and `accept <id>`. A deploy
+    # makes the slot's database anew, so the network is gone until the next import.
+    knooppunten.enable = true;
     githubDeployKeyFile = config.age.secrets."homelab-n100-01/github-deploy-key".path;
     tunnelTokenFile = config.age.secrets."homelab-n100-01/cloudflare-tunnel-token".path;
     # The deploy workflow (GitHub secret STAGING_SSH_KEY; the private half is also
