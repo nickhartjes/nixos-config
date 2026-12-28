@@ -14,8 +14,8 @@
 # Pages file nginx does not read).
 #
 # Rondigo addresses (cycling-hub decisions/0016): rondigo.cc is the main site
-# (the root page links both languages); .nl and .be open Dutch, .de English
-# until a German page exists; .eu forwards to .cc; .app is for the apps only
+# (the root page links both languages); .nl and .be 301 to its Dutch page, .de
+# to English until a German page exists; .eu and www. forward to .cc; .app is for the apps only
 # and is not served here.
 {lib, ...}: let
   nickhartjesRoot = "/var/www/nickhartjes.nl";
@@ -84,17 +84,29 @@
   };
   rondigoHeaders = headers {csp = csp.rondigo;};
 
+  # rondigo.cc serves the page; every other Rondigo address 301s to it, so
+  # search engines see one copy (the pages' canonical and hreflang name .cc).
   rondigo = {
-    redirectRoot ? null,
-  }: {
     root = rondigoRoot;
     extraConfig = staticServer + rondigoHeaders;
+    locations = {
+      "/".tryFiles = "$uri $uri/index.html =404";
+      # One URL per language page.
+      "= /nl".return = "301 /nl/";
+      "= /en".return = "301 /en/";
+    };
+  };
+  # A country address opens its language on .cc; any deeper path keeps its path.
+  rondigoRedirect = {
+    rootTo ? null,
+  }: {
+    extraConfig = rondigoHeaders;
     locations =
       {
-        "/".tryFiles = "$uri $uri/index.html =404";
+        "/".return = "301 https://rondigo.cc$request_uri";
       }
-      // lib.optionalAttrs (redirectRoot != null) {
-        "= /".return = "302 ${redirectRoot}";
+      // lib.optionalAttrs (rootTo != null) {
+        "= /".return = "301 https://rondigo.cc${rootTo}";
       };
   };
 in {
@@ -193,13 +205,13 @@ in {
       locations."/".return = "301 https://nickhartjes.nl$request_uri";
     };
 
-    virtualHosts."rondigo.cc" = rondigo {};
-    virtualHosts."rondigo.nl" = rondigo {redirectRoot = "/nl/";};
-    virtualHosts."rondigo.be" = rondigo {redirectRoot = "/nl/";};
-    virtualHosts."rondigo.de" = rondigo {redirectRoot = "/en/";};
-    virtualHosts."rondigo.eu" = {
-      extraConfig = rondigoHeaders;
-      locations."/".return = "301 https://rondigo.cc$request_uri";
-    };
+    virtualHosts."rondigo.cc" = rondigo;
+    virtualHosts."rondigo.nl" = rondigoRedirect {rootTo = "/nl/";};
+    virtualHosts."rondigo.be" = rondigoRedirect {rootTo = "/nl/";};
+    virtualHosts."rondigo.de" = rondigoRedirect {rootTo = "/en/";};
+    virtualHosts."rondigo.eu" = rondigoRedirect {};
+    # Only reached once the www. names have DNS records and tunnel routes.
+    virtualHosts."www.rondigo.cc" = rondigoRedirect {};
+    virtualHosts."www.rondigo.nl" = rondigoRedirect {rootTo = "/nl/";};
   };
 }

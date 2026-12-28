@@ -55,7 +55,8 @@ in {
         location = /index.html {
           return 301 /$is_args$args;
         }
-        location ~ ^(/.+)\.html$ {
+        # Page names only (no \r or \n in $1, which gixy checks for splitting).
+        location ~ ^(/[A-Za-z0-9/_-]+)\.html$ {
           return 301 $1$is_args$args;
         }
         # The site's own 404 page (exact match, so the .html redirect skips it).
