@@ -127,13 +127,15 @@ in {
         }
       }
 
-      # Serve the file. file_server adds Vary: Accept-Encoding to every file;
+      # Serve the file (a directory: its index.html only, as nginx's index;
+      # Caddy would also try index.txt). file_server adds Vary: Accept-Encoding to every file;
       # dropping it here, inside encode, leaves encode's own (nginx's rule).
       (serve) {
         route {
           header -Vary
           file_server {
             disable_canonical_uris
+            index index.html
           }
         }
       }
@@ -146,6 +148,7 @@ in {
           rewrite * {args[0]}
           file_server {
             disable_canonical_uris
+            index index.html
             status 404
           }
         }

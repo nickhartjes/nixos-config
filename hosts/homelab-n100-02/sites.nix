@@ -115,7 +115,7 @@
     "http://${name}:8787" = {
       serverAliases = ["http://${name}.:8787"];
       listenAddresses = ["127.0.0.1"];
-      logFormat = "output file ${config.services.caddy.logDir}/access-${name}.log";
+      logFormat = import ./caddy-access-log.nix config.services.caddy.logDir name;
       inherit extraConfig;
     };
   };
@@ -248,12 +248,15 @@ in {
         # Astro writes /page/index.html (or page.html with format: file).
         # The site uses trailingSlash: 'always', so /blog answers 301 /blog/
         # instead of serving the same page at two URLs.
+        # The Location comes from the cleaned path (path_regexp sees it
+        # cleaned, as nginx's $uri), never the raw one: /%2Fevil.com%2F..%2Fblog
+        # answers /blog/, not //evil.com/../blog/.
         @slash {
-          not path */
+          path_regexp slash ^(/[^/\\](?:.*[^/])?)$
           file {path}/index.html
         }
         handle @slash {
-          import moved {path}/{http.request.uri.prefixed_query}
+          import moved {re.slash.1}/{http.request.uri.prefixed_query}
         }
         @page file {path} {path}/index.html {path}.html
         handle @page {
