@@ -6,10 +6,13 @@
 {config, ...}: {
   services.fietshub-staging = {
     enable = true;
+    # Renamed from fietshub.* on 2026-12-28. Before deploying this: add these names to the
+    # Cloudflare Access application and the tunnel (cycling-hub deploy/nixos/README.md,
+    # "Renaming the host names").
     hosts = {
-      app = "fietshub.hartj.es";
-      grafana = "grafana-fietshub.hartj.es";
-      mail = "mailpit-fietshub.hartj.es";
+      app = "rondigo.hartj.es";
+      grafana = "grafana-rondigo.hartj.es";
+      mail = "mailpit-rondigo.hartj.es";
     };
     githubDeployKeyFile = config.age.secrets."homelab-n100-01/github-deploy-key".path;
     tunnelTokenFile = config.age.secrets."homelab-n100-01/cloudflare-tunnel-token".path;
