@@ -40,6 +40,9 @@ in {
       default = true;
       root = "/var/www/site";
       extraConfig = ''
+        # nginx listens on 127.0.0.1:8787 behind the tunnel: a relative Location
+        # would otherwise become http://<host>:8787/... (as in sites.nix).
+        absolute_redirect off;
         # Astro builds /tool as tool.html (trailingSlash: never, format: file).
         location / {
           try_files $uri $uri.html $uri/ =404;
