@@ -44,14 +44,36 @@ in {
         location / {
           try_files $uri $uri.html $uri/ =404;
         }
+        # One URL per page: the canonical is the clean one, so /jq.html and
+        # /index.html 301 there. try_files above serves the file in place, so
+        # this only matches .html URLs a visitor actually asked for.
+        # Serve / in place: the index directive would rewrite it to /index.html,
+        # which the next block redirects back to / (a loop).
+        location = / {
+          try_files /index.html =404;
+        }
+        location = /index.html {
+          return 301 /$is_args$args;
+        }
+        # Page names only (no \r or \n in $1, which gixy checks for splitting).
+        location ~ ^(/[A-Za-z0-9/_-]+)\.html$ {
+          return 301 $1$is_args$args;
+        }
+        # The site's own 404 page (exact match, so the .html redirect skips it).
+        error_page 404 /404.html;
+        location = /404.html {
+          internal;
+        }
         # A nested add_header drops every inherited one, so repeat them here.
         location /_astro/ {
           add_header Cache-Control "public, max-age=31536000, immutable";
           add_header X-Content-Type-Options nosniff always;
           add_header Referrer-Policy strict-origin-when-cross-origin always;
+          add_header Strict-Transport-Security "max-age=31536000" always;
         }
         add_header X-Content-Type-Options nosniff always;
         add_header Referrer-Policy strict-origin-when-cross-origin always;
+        add_header Strict-Transport-Security "max-age=31536000" always;
       '';
     };
   };
