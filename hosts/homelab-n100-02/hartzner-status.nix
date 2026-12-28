@@ -1,7 +1,7 @@
 # Hartzner live status, fetch side. Every 2 minutes, pull the status.json that
 # homelab-n100-04 exports from Beszel (../homelab-n100-04/hartzner-status.nix)
 # over the tailnet, check and re-filter it (../hartzner-status/filter.jq) and
-# put it where nginx serves nickhartjes.nl/status.json (sites.nix).
+# put it where Caddy serves nickhartjes.nl/status.json (sites.nix).
 #
 # Pull, so neither host holds a credential for the other: the only thing that
 # crosses is already-public data, and this host re-filters it anyway. A failed
@@ -44,7 +44,7 @@ in {
       Type = "oneshot";
       ExecStart = lib.getExe fetch;
       # A static user, not DynamicUser: DynamicUser's state lives under
-      # /var/lib/private (0700), where nginx could not read it.
+      # /var/lib/private (0700), where Caddy could not read it.
       User = "hartzner-status";
       Group = "hartzner-status";
       StateDirectory = "hartzner-status";

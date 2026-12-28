@@ -1,27 +1,31 @@
-# nickhartjes.nl and the Rondigo coming-soon page, on the static site's nginx
-# (static-site.nix: 127.0.0.1:8787 only). Cloudflare Tunnel keeps the Host
+# nickhartjes.nl and the Rondigo coming-soon page, on the static site's Caddy
+# (caddy.nix, static-site.nix: 127.0.0.1:8787 only). Cloudflare Tunnel keeps the Host
 # header, so the vhosts route by name; the old "static-site" vhost stays the
 # default for any other name.
 #
 # Files arrive by rsync as nh (`just deploy-nickhartjes-nl`,
 # `just deploy-rondigo-coming-soon`). nickhartjes.nl is built twice, once per
-# design, into /var/www/nickhartjes.nl/{trace,boxes}; nginx serves the `current`
-# symlink, which `just nickhartjes-design` swaps (no open_file_cache, so the
-# swap is live on the next request). status.json lives outside the site root
+# design, into /var/www/nickhartjes.nl/{trace,boxes}; Caddy serves the `current`
+# symlink, which `just nickhartjes-design` swaps (Caddy caches no file lookups,
+# so the swap is live on the next request). status.json lives outside the site root
 # (hartzner-status.nix writes it), so an rsync --delete never removes it.
 #
 # These headers replace the site's public/_headers (a GitHub Pages/Cloudflare
-# Pages file nginx does not read).
+# Pages file Caddy does not read).
 #
 # Rondigo addresses (cycling-hub decisions/0016): rondigo.cc is the main site
 # (the root page links both languages); .nl and .be 301 to its Dutch page, .de
 # to English until a German page exists; .eu and www. forward to .cc; .app is for the apps only
 # and is not served here.
-{lib, ...}: let
+{
+  config,
+  lib,
+  ...
+}: let
   nickhartjesRoot = "/var/www/nickhartjes.nl";
   nickhartjesServed = "${nickhartjesRoot}/current";
   rondigoRoot = "/var/www/rondigo.cc";
-  statusFile = "/var/lib/hartzner-status/status.json";
+  statusDir = "/var/lib/hartzner-status";
 
   csp = {
     # Astro may inline small scripts and styles; the site has no user content.
@@ -49,30 +53,23 @@
     ];
   };
 
-  # A location with its own add_header loses every inherited one, so each
-  # such location repeats the full set. `always`: 404s and redirects too.
+  # Set when the response goes out, so an error page gets only the set its
+  # handle_errors block names (as nginx's error_page went to location /).
+  # Referrer-Policy only if no inner block (/cv/) has set its own.
   headers = {
     csp,
-    referrer ? "strict-origin-when-cross-origin",
     hsts ? "max-age=31536000",
   }: ''
-    add_header Server-Timing "nginx;dur=$hartzner_request_ms" always;
-    add_header Content-Security-Policy "${csp}" always;
-    add_header Referrer-Policy ${referrer} always;
-    add_header X-Content-Type-Options nosniff always;
-    add_header X-Frame-Options DENY always;
-    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), browsing-topics=()" always;
-    add_header Cross-Origin-Opener-Policy same-origin always;
-    add_header Strict-Transport-Security "${hsts}" always;
-  '';
-
-  # Directory-style URLs without autoindex: a directory with no index.html
-  # answers 404, never 403, and nginx never redirects to its own
-  # http://...:8787 address.
-  staticServer = ''
-    absolute_redirect off;
-    error_page 404 /404.html;
-    error_page 403 =404 /404.html;
+    header ?Referrer-Policy strict-origin-when-cross-origin
+    header {
+      defer
+      Content-Security-Policy "${csp}"
+      X-Content-Type-Options nosniff
+      X-Frame-Options DENY
+      Permissions-Policy "camera=(), microphone=(), geolocation=(), browsing-topics=()"
+      Cross-Origin-Opener-Policy same-origin
+      Strict-Transport-Security "${hsts}"
+    }
   '';
 
   # includeSubDomains: the zone's only web names are the apex and www (both via
@@ -84,32 +81,91 @@
   };
   rondigoHeaders = headers {csp = csp.rondigo;};
 
+  # Directory-style URLs without listings: a directory with no index.html
+  # answers 404, and a redirect within the site is relative (never
+  # http://...:8787). 404s (and a 403, say an unreadable file) get the site's
+  # own 404 page, status 404, with the site-wide headers.
+  staticSite = {
+    root,
+    siteHeaders,
+    routes,
+  }: ''
+    root * ${root}
+    import common
+    import server_timing
+    ${siteHeaders}
+    route {
+      ${routes}
+    }
+    handle_errors 404 403 {
+      root * ${root}
+      import common
+      import server_timing
+      ${siteHeaders}
+      import error_page /404.html
+    }
+    handle_errors {
+      import server_timing
+      ${siteHeaders}
+      import status_page
+    }
+  '';
+  # nginx also matched the name with a trailing dot (an absolute DNS name).
+  vhost = name: extraConfig: {
+    "http://${name}:8787" = {
+      serverAliases = ["http://${name}.:8787"];
+      listenAddresses = ["127.0.0.1"];
+      logFormat = import ./caddy-access-log.nix config.services.caddy.logDir name;
+      inherit extraConfig;
+    };
+  };
+
   # rondigo.cc serves the page; every other Rondigo address 301s to it, so
   # search engines see one copy (the pages' canonical and hreflang name .cc).
-  rondigo = {
+  rondigo = staticSite {
     root = rondigoRoot;
-    extraConfig = staticServer + rondigoHeaders;
-    locations = {
-      "/".tryFiles = "$uri $uri/index.html =404";
+    siteHeaders = rondigoHeaders;
+    routes = ''
       # One URL per language page.
-      "= /nl".return = "301 /nl/";
-      "= /en".return = "301 /en/";
-    };
+      @nl path /nl
+      handle @nl {
+        import moved /nl/
+      }
+      @en path /en
+      handle @en {
+        import moved /en/
+      }
+      @file file {path} {path}/index.html
+      handle @file {
+        rewrite * {file_match.relative}
+        import serve
+      }
+      error 404
+    '';
   };
   # A country address opens its language on .cc; any deeper path keeps its path.
   rondigoRedirect = {
     rootTo ? null,
-  }: {
-    extraConfig = rondigoHeaders;
-    locations =
-      {
-        "/".return = "301 https://rondigo.cc$request_uri";
+  }:
+    ''
+      import common
+      import server_timing
+      ${rondigoHeaders}
+    ''
+    + lib.optionalString (rootTo != null) ''
+      @root path /
+      handle @root {
+        import moved https://rondigo.cc${rootTo}
       }
-      // lib.optionalAttrs (rootTo != null) {
-        "= /".return = "301 https://rondigo.cc${rootTo}";
-      };
-  };
+    ''
+    + ''
+      handle {
+        import moved https://rondigo.cc{uri}
+      }
+    '';
 in {
+  imports = [./caddy.nix];
+
   systemd.tmpfiles.rules = [
     "d ${nickhartjesRoot} 0755 nh users - -"
     # Only if missing: never undoes `just nickhartjes-design`.
@@ -117,101 +173,116 @@ in {
     "d ${rondigoRoot} 0755 nh users - -"
   ];
 
-  services.nginx = {
-    # Server-Timing wants milliseconds; $request_time is seconds with three
-    # decimals (time spent in nginx until the headers go out).
-    appendHttpConfig = ''
-      map $request_time $hartzner_request_ms {
-        "~^0\.0*(?<ms>[0-9]+)$" $ms;
-        "~^(?<s>[1-9][0-9]*)\.(?<ms>[0-9]{3})$" $s$ms;
-        default 0;
-      }
-    '';
-
-    virtualHosts."nickhartjes.nl" = {
+  services.caddy.virtualHosts = lib.mkMerge [
+    (vhost "nickhartjes.nl" (staticSite {
       root = nickhartjesServed;
-      extraConfig = staticServer + nickhartjesHeaders;
-      locations = {
-        # Astro writes /page/index.html (or page.html with format: file).
-        # The site uses trailingSlash: 'always', so /blog answers 301 /blog/
-        # instead of serving the same page at two URLs. The regex needs a
-        # last character that is not "/", so /blog/ itself never loops.
-        "/" = {
-          tryFiles = "$uri $uri/index.html $uri.html =404";
-          extraConfig = ''
-            if (-f $request_filename/index.html) {
-              rewrite ^(.+[^/])$ $1/ permanent;
-            }
-          '';
-        };
+      siteHeaders = nickhartjesHeaders;
+      routes = ''
+        # The CV lives at /cv/<token>/. Only the real token's files exist, so a
+        # wrong token falls through to 404; the directory itself never lists
+        # or confirms anything.
+        @cvdir path /cv /cv/
+        error @cvdir 404
 
         # The Hugo site (gh-pages branch, last built 2022) had /en/ and Dutch
         # pages, two posts (posts/hugo-cms-hosten-op-github-pages/,
         # en/posts/hosting-hugo-cms-on-github-pages/), snippets, taxonomy
         # pages and RSS feeds under these prefixes. None of it exists in the
-        # Astro site; send every old URL to the home page.
-        "~ ^/(en|nl|over|contact|posts|snippets|projecten|categories|tags|series)(/|$)".return = "301 /";
-        # Hugo's sitemaps (Search Console may still have them registered).
-        # Regexes match in file order: this one must precede the /en/ one.
-        "~ ^/(en/|nl/)?sitemap\\.xml$" = {
-          priority = 900;
-          return = "301 /sitemap-index.xml";
-        };
-        "= /index.xml".return = "301 /";
+        # Astro site; send every old URL to the home page, and Hugo's
+        # sitemaps (Search Console may still have them) to the new one.
+        @indexxml path /index.xml
+        handle @indexxml {
+          import moved /
+        }
         # No /projects/ index page; the list is the home page's Work section.
-        "= /projects".return = "301 /#work";
-        "= /projects/".return = "301 /#work";
-
-        "/_astro/".extraConfig =
-          ''
-            add_header Cache-Control "public, max-age=31536000, immutable" always;
-          ''
-          + nickhartjesHeaders;
+        @projects path /projects /projects/
+        handle @projects {
+          import moved /#work
+        }
 
         # Written by hartzner-status-fetch, never part of a deploy.
-        "= /status.json" = {
-          alias = statusFile;
-          extraConfig =
-            ''
-              default_type application/json;
-              add_header Cache-Control "no-cache" always;
-            ''
-            + nickhartjesHeaders;
-        };
+        @status path /status.json
+        handle @status {
+          header {
+            defer
+            Cache-Control no-cache
+          }
+          root * ${statusDir}
+          import serve
+        }
 
-        # The CV lives at /cv/<token>/. Only the real token's files exist, so a
-        # wrong token falls through to 404; the directory itself never lists
-        # or confirms anything.
-        "= /cv".return = "404";
-        "= /cv/".return = "404";
-        "/cv/" = {
-          tryFiles = "$uri $uri/index.html =404";
-          extraConfig =
-            ''
-              add_header X-Robots-Tag "noindex, nofollow" always;
-              add_header Cache-Control "private, no-store" always;
-            ''
-            + headers {
-              csp = csp.nickhartjes;
-              referrer = "no-referrer";
-              hsts = nickhartjesHsts;
-            };
-        };
-      };
-    };
+        @sitemap path_regexp ^/(en/|nl/)?sitemap\.xml$
+        handle @sitemap {
+          import moved /sitemap-index.xml
+        }
+        @hugo path_regexp ^/(en|nl|over|contact|posts|snippets|projecten|categories|tags|series)(/|$)
+        handle @hugo {
+          import moved /
+        }
 
-    virtualHosts."www.nickhartjes.nl" = {
-      extraConfig = nickhartjesHeaders;
-      locations."/".return = "301 https://nickhartjes.nl$request_uri";
-    };
+        @astro path /_astro/*
+        handle @astro {
+          header {
+            defer
+            Cache-Control "public, max-age=31536000, immutable"
+          }
+          import serve
+        }
 
-    virtualHosts."rondigo.cc" = rondigo;
-    virtualHosts."rondigo.nl" = rondigoRedirect {rootTo = "/nl/";};
-    virtualHosts."rondigo.be" = rondigoRedirect {rootTo = "/nl/";};
-    virtualHosts."rondigo.de" = rondigoRedirect {rootTo = "/en/";};
-    virtualHosts."rondigo.eu" = rondigoRedirect {};
+        @cv path /cv/*
+        handle @cv {
+          header ?Referrer-Policy no-referrer
+          header {
+            defer
+            X-Robots-Tag "noindex, nofollow"
+            Cache-Control "private, no-store"
+          }
+          @cvfile file {path} {path}/index.html
+          handle @cvfile {
+            rewrite * {file_match.relative}
+            import serve
+          }
+          error 404
+        }
+
+        # Astro writes /page/index.html (or page.html with format: file).
+        # The site uses trailingSlash: 'always', so /blog answers 301 /blog/
+        # instead of serving the same page at two URLs.
+        # The Location comes from the cleaned path (path_regexp sees it
+        # cleaned, as nginx's $uri), never the raw one: /%2Fevil.com%2F..%2Fblog
+        # answers /blog/, not //evil.com/../blog/.
+        @slash {
+          path_regexp slash ^(/[^/\\](?:.*[^/])?)$
+          file {path}/index.html
+        }
+        handle @slash {
+          import moved {re.slash.1}/{http.request.uri.prefixed_query}
+        }
+        @page file {path} {path}/index.html {path}.html
+        handle @page {
+          rewrite * {file_match.relative}
+          import serve
+        }
+        error 404
+      '';
+    }))
+
+    (vhost "www.nickhartjes.nl" ''
+      import common
+      import server_timing
+      ${nickhartjesHeaders}
+      handle {
+        import moved https://nickhartjes.nl{uri}
+      }
+    '')
+
+    (vhost "rondigo.cc" rondigo)
+    (vhost "rondigo.nl" (rondigoRedirect {rootTo = "/nl/";}))
+    (vhost "rondigo.be" (rondigoRedirect {rootTo = "/nl/";}))
+    (vhost "rondigo.de" (rondigoRedirect {rootTo = "/en/";}))
+    (vhost "rondigo.eu" (rondigoRedirect {}))
     # Only reached once the www. names have DNS records and tunnel routes.
-    virtualHosts."www.rondigo.cc" = rondigoRedirect {};
-    virtualHosts."www.rondigo.nl" = rondigoRedirect {rootTo = "/nl/";};
-  };
+    (vhost "www.rondigo.cc" (rondigoRedirect {}))
+    (vhost "www.rondigo.nl" (rondigoRedirect {rootTo = "/nl/";}))
+  ];
 }
