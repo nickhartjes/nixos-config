@@ -211,6 +211,7 @@ deploy-rondigo-coming-soon SRC="~/projects/personal/cycling-hub/deploy/rondigo-c
     rsync -az --delete --chmod=D755,F644 \
         --exclude=check.py --exclude=README.md --exclude='*.example' \
         --exclude=og.html --exclude=__pycache__ \
+        --exclude=rondigo-headers.conf \
         ./ "{{HOST}}:/var/www/rondigo.cc/"
     echo "Published $(pwd) to {{HOST}}:/var/www/rondigo.cc"
 
