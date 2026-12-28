@@ -105,6 +105,8 @@
 
     nixpkgs.config.allowUnfreePredicate = pkg:
       builtins.elem (lib.getName pkg) [
+        "android-studio"
+        "android-studio-unwrapped"
         "anytype"
         "anytype-heart"
         "bambu-studio"
