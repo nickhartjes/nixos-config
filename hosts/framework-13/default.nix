@@ -58,6 +58,8 @@
   # credentials must be encrypted before T3 can save its connection catalog.
   home-manager.users.nh.components.application.ai.t3code.passwordStore = "kwallet6";
 
+  home-manager.users.nh.components.development.editor.android-studio.enable = true;
+
   # Flatpak: needed for apps only shipped as Flatpak bundles (e.g. n8n's Nod).
   services.flatpak.enable = true;
 

@@ -315,17 +315,6 @@ in {
   # (e.g. man configuration.nix or on https://nixos.org/nixos/options.html).
   system.stateVersion = "26.05"; # Did you read the comment?
 
-  system = {
-    autoUpgrade = {
-      enable = true;
-      # Only the protected stable branch gets deployed, as root, unattended:
-      # the local checkout is writable by nh, and main takes pushes from any
-      # session or token with write access. Fast-forward stable to release.
-      flake = "github:nickhartjes/nixos-config/stable";
-      dates = "weekly";
-    };
-  };
-
   # # Disable PCIe wakeup for AMD devices to prevent issues with suspend/hibernate
   # services.udev.extraRules = ''
   #   # Disable wakeup for specific USB controllers

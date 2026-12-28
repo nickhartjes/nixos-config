@@ -100,11 +100,26 @@
         inherit (unstable) hyprland xdg-desktop-portal-hyprland;
       })
 
+      # TEMP (2026-12-26): newer cargo moved build script output, so the vendored
+      # nvtop source is not found and the build tries to download it. Remove once
+      # the pinned nixpkgs contains NixOS/nixpkgs#607267.
+      (_final: prev: {
+        mission-center = prev.mission-center.overrideAttrs (old: {
+          postPatch =
+            builtins.replaceStrings
+            ["src/debug/build/native/nvtop-src"]
+            ["src/debug/build/magpie-platform-linux/native/nvtop-src"]
+            old.postPatch;
+        });
+      })
+
       (import ../overlays/python-workarounds.nix)
     ];
 
     nixpkgs.config.allowUnfreePredicate = pkg:
       builtins.elem (lib.getName pkg) [
+        "android-studio"
+        "android-studio-unwrapped"
         "anytype"
         "anytype-heart"
         "bambu-studio"
