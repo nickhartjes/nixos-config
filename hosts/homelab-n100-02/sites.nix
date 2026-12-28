@@ -54,6 +54,7 @@
   headers = {
     csp,
     referrer ? "strict-origin-when-cross-origin",
+    hsts ? "max-age=31536000",
   }: ''
     add_header Server-Timing "nginx;dur=$hartzner_request_ms" always;
     add_header Content-Security-Policy "${csp}" always;
@@ -62,7 +63,7 @@
     add_header X-Frame-Options DENY always;
     add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), browsing-topics=()" always;
     add_header Cross-Origin-Opener-Policy same-origin always;
-    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header Strict-Transport-Security "${hsts}" always;
   '';
 
   # Directory-style URLs without autoindex: a directory with no index.html
@@ -74,7 +75,13 @@
     error_page 403 =404 /404.html;
   '';
 
-  nickhartjesHeaders = headers {csp = csp.nickhartjes;};
+  # includeSubDomains: the zone's only web names are the apex and www (both via
+  # the tunnel, HTTPS only); the other records are mail (MX/DKIM/TXT).
+  nickhartjesHsts = "max-age=31536000; includeSubDomains";
+  nickhartjesHeaders = headers {
+    csp = csp.nickhartjes;
+    hsts = nickhartjesHsts;
+  };
   rondigoHeaders = headers {csp = csp.rondigo;};
 
   rondigo = {
@@ -114,7 +121,34 @@ in {
       extraConfig = staticServer + nickhartjesHeaders;
       locations = {
         # Astro writes /page/index.html (or page.html with format: file).
-        "/".tryFiles = "$uri $uri/index.html $uri.html =404";
+        # The site uses trailingSlash: 'always', so /blog answers 301 /blog/
+        # instead of serving the same page at two URLs. The regex needs a
+        # last character that is not "/", so /blog/ itself never loops.
+        "/" = {
+          tryFiles = "$uri $uri/index.html $uri.html =404";
+          extraConfig = ''
+            if (-f $request_filename/index.html) {
+              rewrite ^(.+[^/])$ $1/ permanent;
+            }
+          '';
+        };
+
+        # The Hugo site (gh-pages branch, last built 2022) had /en/ and Dutch
+        # pages, two posts (posts/hugo-cms-hosten-op-github-pages/,
+        # en/posts/hosting-hugo-cms-on-github-pages/), snippets, taxonomy
+        # pages and RSS feeds under these prefixes. None of it exists in the
+        # Astro site; send every old URL to the home page.
+        "~ ^/(en|nl|over|contact|posts|snippets|projecten|categories|tags|series)(/|$)".return = "301 /";
+        # Hugo's sitemaps (Search Console may still have them registered).
+        # Regexes match in file order: this one must precede the /en/ one.
+        "~ ^/(en/|nl/)?sitemap\\.xml$" = {
+          priority = 900;
+          return = "301 /sitemap-index.xml";
+        };
+        "= /index.xml".return = "301 /";
+        # No /projects/ index page; the list is the home page's Work section.
+        "= /projects".return = "301 /#work";
+        "= /projects/".return = "301 /#work";
 
         "/_astro/".extraConfig =
           ''
@@ -148,6 +182,7 @@ in {
             + headers {
               csp = csp.nickhartjes;
               referrer = "no-referrer";
+              hsts = nickhartjesHsts;
             };
         };
       };
