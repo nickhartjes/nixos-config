@@ -70,8 +70,8 @@ in {
         - url: https://github.com/Dealdodo/velomo-rebuild.git
           reference: main
           interval: 180
-        # Vexelwall: its .doco-cd.yaml deploys two stacks, vexelwall-prod and vexelwall-dev, each with the image pinned
-        # in deploy/prod.env / deploy/dev.env by the repo's deploy workflow. Cloned over SSH with the read-only deploy key
+        # Vexelwall: its .doco-cd.yaml deploys the vexelwall-dev stack (vexelwall.hartj.es), with the image pinned in
+        # deploy/dev.env by the repo's deploy workflow. vexelwall-prod is paused until production has its own hostname. Cloned over SSH with the read-only deploy key
         # (velomo-alpha/doco-ssh-key): the git token is scoped to Dealdodo and can't read this personal repo.
         - url: git@github.com:nickhartjes/vexelwall.git
           reference: main
