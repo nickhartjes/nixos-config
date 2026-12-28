@@ -38,10 +38,11 @@
     import json
     import re
 
-    def head(host, path, source=None):
-        """Status line and headers (lower-case names) for a request through nginx."""
+    def head(host, path, gzip=False):
+        """Status line and headers (lower-case names) for a request through Caddy."""
+        ae = "-H 'Accept-Encoding: gzip' " if gzip else ""
         out = web.succeed(
-            f"curl -s -o /dev/null -D - -H 'Host: {host}' 'http://127.0.0.1:8787{path}'"
+            f"curl -s -o /dev/null -D - {ae}-H 'Host: {host}' 'http://127.0.0.1:8787{path}'"
         )
         lines = out.replace("\r", "").strip().split("\n")
         status = int(lines[0].split()[1])
@@ -51,13 +52,14 @@
             headers.setdefault(name.strip().lower(), []).append(value.strip())
         return status, headers
 
-    def expect(host, path, status, **want):
-        got, headers = head(host, path)
+    def expect(host, path, status, gzip=False, **want):
+        got, headers = head(host, path, gzip)
         assert got == status, f"{host}{path}: {got} != {status}"
         for name, value in want.items():
             name = name.replace("_", "-")
             assert headers.get(name) == [value], f"{host}{path} {name}: {headers.get(name)}"
         assert headers.get("x-content-type-options") == ["nosniff"], f"{host}{path}: no nosniff"
+        assert "server" not in headers, f"{host}{path}: {headers['server']}"
         return headers
 
     start_all()
@@ -87,7 +89,7 @@
     web.succeed("curl -sf --max-time 5 http://${hartzner.exporterAddress}:${toString hartzner.port}/status.json")
     web.fail("curl -sf --max-time 5 http://${hartzner.exporterAddress}:${toString hartzner.port}/")
 
-    # ---- Fetch on homelab-n100-02, then nginx.
+    # ---- Fetch on homelab-n100-02, then Caddy.
     web.succeed("systemctl start hartzner-status-fetch.service")
     served = json.loads(web.succeed("cat /var/lib/hartzner-status/status.json"))
     assert served == doc, (served, doc)
@@ -96,8 +98,17 @@
     web.fail("systemctl start hartzner-status-fetch.service")
     assert json.loads(web.succeed("cat /var/lib/hartzner-status/status.json")) == doc
 
-    web.wait_for_unit("nginx.service")
+    web.wait_for_unit("caddy.service")
     web.wait_for_open_port(8787)
+    # Loopback only, and the admin API is a unix socket (no TCP 2019).
+    listening = web.succeed("ss -Htln")
+    assert "127.0.0.1:8787" in listening and "0.0.0.0:8787" not in listening, listening
+    assert ":2019" not in listening, listening
+    web.succeed("test -S /run/caddy/admin.sock")
+    # mailcap's mime.types is bound into the unit only; the host keeps at most
+    # systemd's empty mount point.
+    web.succeed("test ! -s /etc/mime.types")
+    web.succeed("grep -q woff2 /proc/$(systemctl show -P MainPID caddy)/root/etc/mime.types")
     # tmpfiles made `current` -> trace; both designs are deployed side by side.
     assert web.succeed("readlink /var/www/nickhartjes.nl/current").strip() == "trace"
     for d in ["trace", "boxes"]:
@@ -109,6 +120,9 @@
             f"echo cv > {r}/cv/tok123/index.html",
             f"echo velomo > {r}/projects/velomo/index.html",
             f"echo 'x' > {r}/_astro/app.js",
+            f"echo 'User-agent: *' > {r}/robots.txt",
+            f"head -c 2000 /dev/zero | tr '\\0' a > {r}/big.txt",
+            f"cp {r}/robots.txt {r}/_astro/font.woff2",
         )
     web.succeed(
         "install -d -o nh /var/www/rondigo.cc/nl /var/www/rondigo.cc/en",
@@ -120,9 +134,17 @@
     h = expect("nickhartjes.nl", "/", 200)
     assert h["referrer-policy"] == ["strict-origin-when-cross-origin"], h
     assert "frame-ancestors 'none'" in h["content-security-policy"][0], h
-    assert h["strict-transport-security"] == ["max-age=31536000"], h
-    assert re.fullmatch(r"nginx;dur=[0-9]+", h["server-timing"][0]), h["server-timing"]
-    expect("nickhartjes.nl", "/projects/velomo", 200)
+    assert h["strict-transport-security"] == ["max-age=31536000; includeSubDomains"], h
+    assert re.fullmatch(r"caddy;dur=[0-9]+", h["server-timing"][0]), h["server-timing"]
+    # Content-Types as nginx sent them: mailcap's table, no charset parameter.
+    assert h["content-type"] == ["text/html"], h
+    assert expect("nickhartjes.nl", "/robots.txt", 200)["content-type"] == ["text/plain"]
+    assert expect("nickhartjes.nl", "/_astro/font.woff2", 200)["content-type"] == ["font/woff2"]
+    # gzip from 256 bytes on, with Vary; not for short files.
+    h = expect("nickhartjes.nl", "/big.txt", 200, gzip=True, content_encoding="gzip", vary="Accept-Encoding")
+    h = expect("nickhartjes.nl", "/robots.txt", 200, gzip=True)
+    assert "content-encoding" not in h and "vary" not in h, h
+    expect("nickhartjes.nl", "/projects/velomo", 301, location="/projects/velomo/")
     expect("nickhartjes.nl", "/projects/velomo/", 200)
     expect("nickhartjes.nl", "/_astro/app.js", 200, cache_control="public, max-age=31536000, immutable")
     h = expect("nickhartjes.nl", "/status.json", 200, cache_control="no-cache")
@@ -151,16 +173,28 @@
     expect("www.nickhartjes.nl", "/x?y=1", 301, location="https://nickhartjes.nl/x?y=1")
     expect("rondigo.cc", "/", 200)
     expect("rondigo.cc", "/nl/", 200)
-    expect("rondigo.nl", "/", 302, location="/nl/")
-    expect("rondigo.be", "/", 302, location="/nl/")
-    expect("rondigo.de", "/", 302, location="/en/")
-    expect("rondigo.de", "/nl/", 200)
+    expect("nickhartjes.nl", "/projects/velomo?x=1", 301, location="/projects/velomo/?x=1")
+    expect("nickhartjes.nl", "/en/posts/x/", 301, location="/")
+    expect("nickhartjes.nl", "/nl/sitemap.xml", 301, location="/sitemap-index.xml")
+    expect("rondigo.nl", "/", 301, location="https://rondigo.cc/nl/")
+    expect("rondigo.be", "/", 301, location="https://rondigo.cc/nl/")
+    expect("rondigo.de", "/", 301, location="https://rondigo.cc/en/")
+    expect("rondigo.de", "/nl/", 301, location="https://rondigo.cc/nl/")
     expect("rondigo.eu", "/a?b=1", 301, location="https://rondigo.cc/a?b=1")
-    h = expect("rondigo.cc", "/en", 200)
+    expect("www.rondigo.nl", "/x?y", 301, location="https://rondigo.cc/x?y")
+    h = expect("rondigo.cc", "/en", 301, location="/en/", content_type="text/html")
+    assert "default-src 'none'" in h["content-security-policy"][0], h
+    h = expect("rondigo.cc", "/en/", 200)
     assert "default-src 'none'" in h["content-security-policy"][0], h
     # Any other name (rondigo.app included): the old default site, unchanged.
     assert head("rondigo.app", "/")[0] == 200
     assert "old-site" in web.succeed("curl -s -H 'Host: rondigo.app' http://127.0.0.1:8787/")
+
+    # A config change is a reload through the admin socket, not a restart.
+    pid = web.succeed("systemctl show -P MainPID caddy").strip()
+    web.succeed("systemctl reload caddy")
+    assert web.succeed("systemctl show -P MainPID caddy").strip() == pid
+    expect("nickhartjes.nl", "/", 200)
   '';
 in {
   hartzner-status-exporter = pkgs.runCommand "hartzner-status-exporter-tests" {} ''
@@ -202,20 +236,16 @@ in {
           isNormalUser = true;
           group = "users";
         };
-        # The part of static-site.nix that sites.nix builds on (the rest is
-        # the tunnel and its agenix secret).
-        services.nginx = {
-          enable = true;
-          defaultListen = [
-            {
-              addr = "127.0.0.1";
-              port = 8787;
-            }
-          ];
-          virtualHosts."static-site" = {
-            default = true;
-            root = pkgs.writeTextDir "index.html" "old-site";
-          };
+        # Stands in for static-site.nix's default site (the rest of that
+        # file is the tunnel and its agenix secret); sites.nix brings caddy.nix.
+        services.caddy.virtualHosts."http://:8787" = {
+          listenAddresses = ["127.0.0.1"];
+          extraConfig = ''
+            root * ${pkgs.writeTextDir "index.html" "old-site"}
+            import common
+            header X-Content-Type-Options nosniff
+            import serve
+          '';
         };
       };
     };

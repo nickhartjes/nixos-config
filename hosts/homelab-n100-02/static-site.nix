@@ -9,12 +9,22 @@
   # Until then this module serves the site on localhost only.
   tunnelSecret = ../../secrets/homelab-n100-02/site-tunnel.env.age;
   tunnelReady = builtins.pathExists tunnelSecret;
+
+  # On every response (redirects and errors too), set as it goes out.
+  headers = ''
+    header {
+      defer
+      X-Content-Type-Options nosniff
+      Referrer-Policy strict-origin-when-cross-origin
+      Strict-Transport-Security "max-age=31536000"
+    }
+  '';
 in {
-  # nickhartjes.nl and the Rondigo coming-soon page share this nginx.
-  imports = [./sites.nix];
+  # nickhartjes.nl and the Rondigo coming-soon page share this Caddy.
+  imports = [./caddy.nix ./sites.nix];
 
   # ---- A static site, published through a Cloudflare Tunnel.
-  # Files are pushed by rsync (as nh) into /var/www/site; nginx serves them on
+  # Files are pushed by rsync (as nh) into /var/www/site; Caddy serves them on
   # localhost only. cloudflared dials out to Cloudflare, so there is no inbound
   # port and the home IP stays hidden. The tunnel is remotely managed: which
   # public hostname maps to http://127.0.0.1:8787 is set in the Cloudflare
@@ -25,60 +35,86 @@ in {
     "d /var/www/site 0755 nh users - -"
   ];
 
-  services.nginx = {
-    enable = true;
-    recommendedGzipSettings = true;
-    recommendedOptimisation = true;
-    # Only ever reached through the tunnel; never on the LAN or tailnet.
-    defaultListen = [
-      {
-        addr = "127.0.0.1";
-        port = 8787;
-      }
-    ];
-    virtualHosts."static-site" = {
-      default = true;
-      root = "/var/www/site";
-      extraConfig = ''
-        # nginx listens on 127.0.0.1:8787 behind the tunnel: a relative Location
-        # would otherwise become http://<host>:8787/... (as in sites.nix).
-        absolute_redirect off;
+  # The default site: any Host that no other block names. Redirects are
+  # relative (no http://<host>:8787 in a Location), as with nginx's
+  # absolute_redirect off.
+  services.caddy.virtualHosts."http://:8787" = {
+    listenAddresses = ["127.0.0.1"];
+    logFormat = "output file ${config.services.caddy.logDir}/access-static-site.log";
+    extraConfig = ''
+      root * /var/www/site
+      import common
+      ${headers}
+
+      route {
+        # The site's own 404 page is only ever an error page.
+        error /404.html 404
+
         # Astro builds /tool as tool.html (trailingSlash: never, format: file).
-        location / {
-          try_files $uri $uri.html $uri/ =404;
-        }
         # One URL per page: the canonical is the clean one, so /jq.html and
-        # /index.html 301 there. try_files above serves the file in place, so
-        # this only matches .html URLs a visitor actually asked for.
-        # Serve / in place: the index directive would rewrite it to /index.html,
-        # which the next block redirects back to / (a loop).
-        location = / {
-          try_files /index.html =404;
+        # /index.html 301 there (query kept). Page names only: no dots.
+        @index path /index.html
+        handle @index {
+          import moved /{http.request.uri.prefixed_query}
         }
-        location = /index.html {
-          return 301 /$is_args$args;
+        @html path_regexp html ^(/[A-Za-z0-9/_-]+)\.html$
+        handle @html {
+          import moved {re.html.1}{http.request.uri.prefixed_query}
         }
-        # Page names only (no \r or \n in $1, which gixy checks for splitting).
-        location ~ ^(/[A-Za-z0-9/_-]+)\.html$ {
-          return 301 $1$is_args$args;
+
+        @root path /
+        handle @root {
+          rewrite * /index.html
+          import serve
         }
-        # The site's own 404 page (exact match, so the .html redirect skips it).
-        error_page 404 /404.html;
-        location = /404.html {
-          internal;
+
+        # A directory: no listing (403), and /dir 301s to /dir/.
+        @listing {
+          path */
+          file {path}/
         }
-        # A nested add_header drops every inherited one, so repeat them here.
-        location /_astro/ {
-          add_header Cache-Control "public, max-age=31536000, immutable";
-          add_header X-Content-Type-Options nosniff always;
-          add_header Referrer-Policy strict-origin-when-cross-origin always;
-          add_header Strict-Transport-Security "max-age=31536000" always;
+        error @listing 403
+
+        # Hashed assets: cached for good (not on errors).
+        @astro path /_astro/*
+        header @astro {
+          defer
+          Cache-Control "public, max-age=31536000, immutable"
         }
-        add_header X-Content-Type-Options nosniff always;
-        add_header Referrer-Policy strict-origin-when-cross-origin always;
-        add_header Strict-Transport-Security "max-age=31536000" always;
-      '';
-    };
+
+        @page {
+          not path /_astro/*
+          file {path} {path}.html
+        }
+        @asset {
+          path /_astro/*
+          file {path}
+        }
+        handle @page {
+          rewrite * {file_match.relative}
+          import serve
+        }
+        handle @asset {
+          import serve
+        }
+        @dir file {path}/
+        handle @dir {
+          import moved {path}/{http.request.uri.prefixed_query}
+        }
+        error 404
+      }
+
+      handle_errors 404 {
+        root * /var/www/site
+        import common
+        ${headers}
+        import error_page /404.html
+      }
+      handle_errors {
+        ${headers}
+        import status_page
+      }
+    '';
   };
 
   age.secrets = lib.mkIf tunnelReady {
@@ -91,7 +127,7 @@ in {
 
   systemd.services.site-tunnel = lib.mkIf tunnelReady {
     description = "Cloudflare Tunnel for the static site";
-    after = ["network-online.target" "nginx.service"];
+    after = ["network-online.target" "caddy.service"];
     wants = ["network-online.target"];
     wantedBy = ["multi-user.target"];
     serviceConfig = {

@@ -148,7 +148,7 @@ deploy-wsl TARGET="wsl-t3":
 
 # Build nickhartjes.nl and publish it on homelab-n100-02 (hosts/homelab-n100-02/sites.nix).
 # Builds both designs (SITE_DIRECTION=trace and =boxes) into
-# /var/www/nickhartjes.nl/{trace,boxes}/; nginx serves whichever `current`
+# /var/www/nickhartjes.nl/{trace,boxes}/; Caddy serves whichever `current`
 # points at, so a deploy never changes the chosen design. Switch with
 # `just nickhartjes-design boxes`. Each build goes through `npm run test:pii`
 # (check, build, PII gate), never a bare `npm run build`. Refuses a dirty tree
@@ -173,7 +173,7 @@ deploy-nickhartjes-nl SITE="~/projects/personal/nickhartjes.nl" HOST="homelab-n1
             echo "dist/status.json exists: sample status data must not ship" >&2
             exit 1
         fi
-        # _headers is for static hosts; nginx sets those headers itself.
+        # _headers is for static hosts; Caddy sets those headers itself.
         rsync -az --delete --mkpath --chmod=D755,F644 --exclude=_headers dist/ "{{HOST}}:/var/www/nickhartjes.nl/$dir/"
     done
     # First deploy: start on trace. Never moves an existing choice.
