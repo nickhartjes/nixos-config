@@ -1,10 +1,11 @@
 # homelab-5900x-01: the Ryzen 9 5900X desktop PC at home, NixOS on its own SSD.
 # Two roles: nh's desktop (same as framework-13: Mango + DMS + Stylix) and the
-# GitHub Actions runners that ran in WSL on this PC (github-runner.nix).
+# GitHub Actions runners that ran in WSL on this PC. Runners that need Docker are in a
+# VM (ci-vm/); cycling-hub's others run on the host in network namespaces
+# (cycling-hub-runner.nix).
 #
-# The runners share this host with the desktop, and they reach Docker, which is
-# root here. nh's GitHub SSH key and GPG key are therefore not on this host
-# (nh.secrets.core in configuration.nix).
+# CI jobs still share this machine with the desktop, so nh's GitHub SSH key and GPG
+# key are not on this host (nh.secrets.core in configuration.nix).
 #
 # Windows stays on the PC's other disk. NixOS never mounts it, and its ESP is
 # left alone: NixOS boots from the ESP on its own SSD (disko-config.nix).
@@ -23,7 +24,7 @@
     ./disko-config.nix
     ./configuration.nix
     ./secrets.nix
-    ./github-runner.nix
+    ./ci-vm
     ./cycling-hub-runner.nix
     ./bladmuziek-worker.nix
   ];
@@ -40,11 +41,14 @@
   # Electron does not autodetect KWallet under Mango (see framework-13).
   home-manager.users.nh.components.application.ai.t3code.passwordStore = "kwallet6";
 
+  # Docker's own log files, not journald, which rate-limits all containers as one source.
+  virtualisation.docker.logDriver = "local";
+
   components = {
     desktop.mangowc.enable = true;
     display.dms-greeter.enable = true;
-    # The system daemon, not rootless: the runners reach it through the docker
-    # group (github-runner.nix).
+    # The system daemon, not rootless: the Bladmuziek worker uses it
+    # (bladmuziek-worker.nix). CI has its own daemon in the VM.
     virtualization.docker.enable = true;
     system = {
       fonts.enable = true;

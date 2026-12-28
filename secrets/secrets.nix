@@ -222,7 +222,7 @@ in {
   # homelab-5900x-01 (build host). Reusable, pre-approved Tailscale auth key
   # tagged tag:ci; the host joins the tailnet by itself with it.
   "homelab-5900x-01/tailscale-authkey.age".publicKeys = [framework-13 framework-13-2] ++ ciSystems;
-  # GitHub Actions runner registration tokens (hosts/homelab-5900x-01/github-runner.nix).
+  # GitHub Actions runner registration tokens (hosts/homelab-5900x-01/ci-vm).
   # Make one with
   #   gh api -X POST /repos/Dealdodo/<repo>/actions/runners/registration-token --jq .token
   "homelab-5900x-01/velomo-rebuild-runner-token.age".publicKeys = [framework-13 framework-13-2] ++ ciSystems;
@@ -232,6 +232,8 @@ in {
   # Registration token for the cycling-hub runners (hosts/homelab-5900x-01/cycling-hub-runner.nix):
   #   gh api -X POST /repos/nickhartjes/cycling-hub/actions/runners/registration-token --jq .token
   "homelab-5900x-01/cycling-hub-runner-token.age".publicKeys = [framework-13 framework-13-2] ++ ciSystems;
+  # The same repository's runner with Docker, in the CI VM.
+  "homelab-5900x-01/cycling-hub-docker-runner-token.age".publicKeys = [framework-13 framework-13-2] ++ ciSystems;
 
   # homelab-n100-01 (Fietshub staging). Reusable, pre-approved Tailscale auth key
   # tagged tag:staging; the host joins the tailnet by itself with it.
