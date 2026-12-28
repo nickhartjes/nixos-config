@@ -260,7 +260,7 @@ in {
   # iot_psk=<passphrase>
   "homelab-n100-01/wifi.env.age".publicKeys = [framework-13 framework-13-2] ++ stagingSystems;
   # Cloudflare Tunnel token (dashboard, Zero Trust, Networks, Tunnels) for
-  # fietshub-staging, fietshub-grafana and fietshub-mail on hartj.es. Used only
+  # staging (rondigo, grafana-rondigo and mailpit-rondigo on hartj.es). Used only
   # by this host; never share a tunnel between machines.
   "homelab-n100-01/cloudflare-tunnel-token.age".publicKeys = [framework-13 framework-13-2] ++ stagingSystems;
   # Private key of a read-only deploy key of nickhartjes/cycling-hub (GitHub id 173858467):
