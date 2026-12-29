@@ -202,6 +202,9 @@
     assert "default-src 'none'" in h["content-security-policy"][0], h
     h = expect("rondigo.cc", "/en/", 200)
     assert "default-src 'none'" in h["content-security-policy"][0], h
+    assert "unsafe-inline" not in h["content-security-policy"][0], h
+    assert "data:" not in h["content-security-policy"][0], h
+    assert "browsing-topics" not in h["permissions-policy"][0], h
     # Any other name (rondigo.app included): the default site (default-site.nix
     # itself, on a fixture root).
     assert head("rondigo.app", "/")[0] == 200
