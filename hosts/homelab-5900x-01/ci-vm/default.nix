@@ -78,9 +78,9 @@ in {
 
       microvm = {
         hypervisor = "qemu";
-        # One per thread it may use (AllowedCPUs below). velomo-rebuild runs one test JVM per
-        # six, and 16 (two JVMs) made its build three times as long; this leaves it three.
-        vcpu = 18;
+        # All of the host's threads: velomo-rebuild runs one test JVM per six cores, and 16
+        # made its build three times as long. The desktop goes first (CPUWeight below).
+        vcpu = 24;
         # Shared with the desktop: the guest hands back what it does not use (balloon).
         mem = 28 * 1024;
         balloon = true;
@@ -156,10 +156,6 @@ in {
       CPUWeight = 20;
       IOWeight = 20;
       Nice = 10;
-      # Every core but 0-2, which are cycling-hub-1's (cycling-hub-runner.nix): that runner
-      # measures response times. On 2026-12-29 a velomo build in here used 15 threads and
-      # took the check over its limit (100.6 ms of 100; 40 to 60 ms without such a build).
-      AllowedCPUs = "3-11,15-23";
     };
   };
 }

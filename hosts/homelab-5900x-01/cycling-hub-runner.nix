@@ -39,7 +39,7 @@
   # core of the 5900X; no runner spans both halves of the L3 cache (cores 0-5 and 6-11).
   # Cores 9-11 are never used by these runners. Measured on 2026-12-28: a runner uses one
   # or two threads for most of a job, about five at its peak. The CI VM keeps off the first
-  # runner's cores only (ci-vm/default.nix); the desktop may still use every core.
+  # runner's cores while that has a job (timed-jobs.nix); the desktop may use every core.
   #
   # The first runner takes the jobs that measure time, the other two the long ones. The
   # workflow picks them by label: `fietshub-timed` on cycling-hub-1, `fietshub-long` on
