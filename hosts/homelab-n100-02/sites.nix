@@ -41,11 +41,12 @@
       "form-action 'self'"
       "frame-ancestors 'none'"
     ];
-    # The coming-soon page has no JavaScript and no forms.
+    # The coming-soon page has no JavaScript, no forms, no inline styles and no
+    # data: images (cycling-hub deploy/rondigo-coming-soon/rondigo-headers.conf).
     rondigo = lib.concatStringsSep "; " [
       "default-src 'none'"
-      "style-src 'self' 'unsafe-inline'"
-      "img-src 'self' data:"
+      "style-src 'self'"
+      "img-src 'self'"
       "font-src 'self'"
       "base-uri 'none'"
       "form-action 'none'"
@@ -59,6 +60,7 @@
   headers = {
     csp,
     hsts ? "max-age=31536000",
+    permissions ? "camera=(), microphone=(), geolocation=(), browsing-topics=()",
   }: ''
     header ?Referrer-Policy strict-origin-when-cross-origin
     header {
@@ -66,7 +68,7 @@
       Content-Security-Policy "${csp}"
       X-Content-Type-Options nosniff
       X-Frame-Options DENY
-      Permissions-Policy "camera=(), microphone=(), geolocation=(), browsing-topics=()"
+      Permissions-Policy "${permissions}"
       Cross-Origin-Opener-Policy same-origin
       Strict-Transport-Security "${hsts}"
     }
@@ -79,7 +81,11 @@
     csp = csp.nickhartjes;
     hsts = nickhartjesHsts;
   };
-  rondigoHeaders = headers {csp = csp.rondigo;};
+  # Without browsing-topics: Chromium logs an unknown feature as a console error.
+  rondigoHeaders = headers {
+    csp = csp.rondigo;
+    permissions = "camera=(), microphone=(), geolocation=()";
+  };
 
   # Directory-style URLs without listings: a directory with no index.html
   # answers 404, and a redirect within the site is relative (never
