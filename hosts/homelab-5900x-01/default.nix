@@ -26,6 +26,7 @@
     ./secrets.nix
     ./ci-vm
     ./cycling-hub-runner.nix
+    ./timed-jobs.nix
     ./bladmuziek-worker.nix
   ];
 
