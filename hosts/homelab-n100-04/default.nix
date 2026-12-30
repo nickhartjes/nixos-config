@@ -10,6 +10,7 @@
     ./support.nix
     ./home-assistant.nix
     ./hartzner-status.nix
+    ./ci-host-alert.nix
     ./secrets.nix
   ];
 }
