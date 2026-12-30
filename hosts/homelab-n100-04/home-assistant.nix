@@ -43,6 +43,9 @@
   # firmware catalog and Thread guide). null disables the border router.
   threadRadio = "/dev/serial/by-id/usb-SMLIGHT_SMLIGHT_SLZB-06M_fe4d0c8cfea5ed11830be8a32981d5c7-if00-port0";
   otbrRestPort = 8081; # unauthenticated; dropped in the raw table except on lo
+  homekitPort = 21064;
+  # Home Assistant's address on the IoT VLAN (vlan30, DHCP reservation in UniFi).
+  haIotAddress = "10.0.30.92";
 
   # Pinned by digest. Updates are a reviewed bump, after a manual Home
   # Assistant backup (Settings → System → Backups → Back up now).
@@ -141,6 +144,44 @@
                 {{ (tomorrow.prices if tomorrow is defined and tomorrow.prices is defined else [])
                    | map(attribute='price') | map('round', 4) | list }}
               start_today: "{{ today_at().isoformat() }}"
+  '';
+
+  # HomeKit bridge: what Apple Home sees. Explicit list, so new devices don't
+  # appear in Apple Home by themselves; the NAS, UniFi and PC plugs are
+  # deliberately left out (switching those cuts power to a server or the
+  # network). The iPhone reaches the bridge on the IoT VLAN: advertise_ip is
+  # Home Assistant's address there (its DHCP reservation in UniFi), port
+  # homekitPort is open on vlan30 only. mDNS between the phone's VLAN and IoT
+  # comes from UniFi's mDNS reflector.
+  haHomekit = pkgs.writeText "homekit.yaml" ''
+    homekit:
+      - name: Thuis
+        port: ${toString homekitPort}
+        advertise_ip: ${haIotAddress}
+        filter:
+          include_entities:
+            - switch.keuken_ledstrip
+            - switch.kerstverlichting_1
+            - switch.schuur_stekker
+            - binary_sensor.keuken_aanwezigheid_presence
+            - binary_sensor.schuur_beweging_motion
+            - sensor.schuur_beweging_temperature
+        entity_config:
+          switch.keuken_ledstrip:
+            name: Keuken ledstrip
+            type: outlet
+          switch.kerstverlichting_1:
+            name: Kerstverlichting
+            type: outlet
+          switch.schuur_stekker:
+            name: Schuur lamp
+            type: outlet
+          binary_sensor.keuken_aanwezigheid_presence:
+            name: Keuken aanwezigheid
+          binary_sensor.schuur_beweging_motion:
+            name: Schuur beweging
+          sensor.schuur_beweging_temperature:
+            name: Schuur temperatuur
   '';
 
   # ---- Zigbee2MQTT. Seeded once: Zigbee2MQTT writes device state and the
@@ -272,6 +313,7 @@ in {
       # The empty mount point the old read-only http.yaml mount left behind.
       "r ${haDir}/nix/http.yaml"
       "C+ ${haDir}/nix/energy_prices.yaml 0644 root root - ${haEnergyPrices}"
+      "C+ ${haDir}/nix/homekit.yaml 0644 root root - ${haHomekit}"
       "d ${haDir}/themes 0755 root root - -"
       "d ${haDir}/backups 0750 root root - -"
       # C and f only act when the file is missing: these are seeds.
@@ -297,7 +339,8 @@ in {
   # MQTT, no support stacks here; Docker-published ports are dropped by the
   # DOCKER-USER guard for anything but bridges, lo and tailscale0.
   networking.firewall.interfaces.${iotIf} = {
-    allowedTCPPorts = [8123];
+    # 8123: Home Assistant; homekitPort: the HomeKit bridge (Apple Home).
+    allowedTCPPorts = [8123 homekitPort];
     allowedUDPPortRanges = [
       {
         from = 1;
