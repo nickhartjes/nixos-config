@@ -37,6 +37,14 @@
         owner = "nh";
         mode = "400";
       };
+      # Home Assistant admin token, for admin work over HA's REST/websocket
+      # API. Not used by the MCP server, which stays on the non-admin token.
+      "framework-13/ha-admin-token" = {
+        file = ../../secrets/framework-13/ha-admin-token.age;
+        path = "/home/nh/.config/ha-admin-token";
+        owner = "nh";
+        mode = "400";
+      };
     };
   };
 }

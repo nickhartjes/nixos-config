@@ -53,6 +53,9 @@ in {
   # Claude Code's home-assistant MCP server (components/home-manager/application/ai/claude-code.nix).
   # Decrypted to nh's home on framework-13; a headersHelper reads it at connect time.
   "framework-13/ha-mcp-token.age".publicKeys = [framework-13 framework-13-2] ++ systems;
+  # Home Assistant admin token for admin work over HA's API (renames,
+  # integrations, automations). Kept out of the MCP server on purpose.
+  "framework-13/ha-admin-token.age".publicKeys = [framework-13 framework-13-2] ++ systems;
 
   "nh/ssh-framework-13.age".publicKeys = [framework-13 framework-13-2 macbook-utm] ++ systems;
   "nh/ssh-framework-13.pub.age".publicKeys = [framework-13 framework-13-2 macbook-utm] ++ systems;
