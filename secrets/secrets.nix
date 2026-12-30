@@ -259,6 +259,8 @@ in {
   # RCLONE_CONFIG_DST_ENDPOINT=<…>, RCLONE_CONFIG_DST_REGION=<…>,
   # RCLONE_CONFIG_DST_ACCESS_KEY_ID=<…>, RCLONE_CONFIG_DST_SECRET_ACCESS_KEY=<…>
   "homelab-n100-04/ha-backup-s3.env.age".publicKeys = [framework-13 framework-13-2] ++ infraSystems;
+  # HA backup encryption key, for restores only; not deployed to any host.
+  "homelab-n100-04/ha-backup-encryption-key.age".publicKeys = [framework-13 framework-13-2];
   # healthchecks.io ping URL of the home-assistant-backup check (period 1 day, grace 2 h).
   "homelab-n100-04/ha-backup-healthcheck-url.age".publicKeys = [framework-13 framework-13-2] ++ infraSystems;
   # Wi-Fi fallback (SSID IoT, WPA2) for wpa_supplicant's secretsFile. Contents:
