@@ -132,6 +132,8 @@
     umask 077
     export PATH=${lib.makeBinPath [pkgs.coreutils pkgs.findutils pkgs.gnutar pkgs.age pkgs.rclone pkgs.curl pkgs.systemd]}
     : "''${HA_BACKUP_BUCKET:?HA_BACKUP_BUCKET missing from the env file}"
+    # All remote settings come from RCLONE_CONFIG_DST_* in the env file.
+    export RCLONE_CONFIG=/dev/null
     dst="dst:$HA_BACKUP_BUCKET/home-assistant"
 
     echo "--- Home Assistant backups"
@@ -149,8 +151,12 @@
     # the Thread network's dataset (losing it means re-pairing Thread devices).
     # Stopped for the copy so the files are consistent; Zigbee2MQTT writes its
     # coordinator backup on stop. Zigbee devices keep their bindings meanwhile.
+    # The OTBR is NOT stopped: a restarted border router can lose the OMR
+    # prefix to another border router on the mesh, which leaves every Matter
+    # device unreachable (2026-12-30). Its settings change rarely, so a live
+    # copy is fine.
     units=()
-    for u in docker-zigbee2mqtt.service docker-matter-server.service docker-otbr.service; do
+    for u in docker-zigbee2mqtt.service docker-matter-server.service; do
       if systemctl is-active --quiet "$u"; then units+=("$u"); fi
     done
     dirs=()
@@ -406,6 +412,32 @@ in {
         extraOptions = ["--network=host" "--memory=512m"];
       };
     };
+
+  # Other border routers on the mesh (a Google/Nest hub) also publish an OMR
+  # prefix. Whichever router publishes first wins, so after an OTBR restart
+  # the devices could move to the other router's prefix. Home Assistant's
+  # Matter server then keeps dialling the old addresses and every Thread
+  # device goes unavailable. Publishing ours at medium preference makes it win
+  # over the default low. The setting doesn't survive a restart: set it on
+  # every start. Never fails the unit.
+  systemd.services.docker-otbr = lib.mkIf (threadRadio != null) {
+    postStart = ''
+      (
+        ot() { ${config.virtualisation.docker.package}/bin/docker exec otbr ot-ctl "$@" 2>/dev/null; }
+        for _ in $(seq 1 60); do
+          if ot br state | grep -qx running; then
+            prefix=$(ot br omrprefix | sed -n 's/^Local: //p' | tr -d '\r')
+            if [ -n "$prefix" ] && ot br omrconfig custom "$prefix" med | grep -q Done; then
+              echo "OMR prefix $prefix published at medium preference"
+              exit 0
+            fi
+          fi
+          sleep 5
+        done
+        echo "could not set the OMR prefix preference" >&2
+      ) || true
+    '';
+  };
 
   systemd.services.docker-zigbee2mqtt = lib.mkIf zigbeeReady {
     after = ["mosquitto.service"];
