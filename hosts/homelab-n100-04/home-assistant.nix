@@ -97,6 +97,52 @@
     scene: !include scenes.yaml
   '';
 
+  # Nix-owned Home Assistant packages in nix/, rewritten on every switch.
+  # Electricity prices for today and tomorrow (EnergyZero, all-in incl. VAT),
+  # as an attribute for the price graphs on the dashboards. Tomorrow's prices
+  # appear around 13:00; until then that call fails and the list holds today.
+  haEnergyPrices = pkgs.writeText "energy_prices.yaml" ''
+    template:
+      - triggers:
+          - trigger: homeassistant
+            event: start
+          - trigger: time_pattern
+            minutes: "/15"
+        actions:
+          - action: energyzero.get_energy_prices
+            continue_on_error: true
+            data:
+              config_entry: "{{ config_entry_id('sensor.electricity_price_current_market_price') }}"
+              incl_vat: true
+              price_type: all_in
+              start: "{{ today_at().strftime('%Y-%m-%d %H:%M:%S') }}"
+              end: "{{ (today_at() + timedelta(hours=23, minutes=59)).strftime('%Y-%m-%d %H:%M:%S') }}"
+            response_variable: today
+          - action: energyzero.get_energy_prices
+            continue_on_error: true
+            data:
+              config_entry: "{{ config_entry_id('sensor.electricity_price_current_market_price') }}"
+              incl_vat: true
+              price_type: all_in
+              start: "{{ (today_at() + timedelta(days=1)).strftime('%Y-%m-%d %H:%M:%S') }}"
+              end: "{{ (today_at() + timedelta(days=1, hours=23, minutes=59)).strftime('%Y-%m-%d %H:%M:%S') }}"
+            response_variable: tomorrow
+        sensor:
+          - name: Stroomprijzen
+            unique_id: energyzero_all_in_prices_today_tomorrow
+            icon: mdi:chart-bar
+            unit_of_measurement: "€/kWh"
+            state: "{{ states('sensor.electricity_price_current_all_in_price') }}"
+            attributes:
+              today: >-
+                {{ (today.prices if today is defined and today.prices is defined else [])
+                   | map(attribute='price') | map('round', 4) | list }}
+              tomorrow: >-
+                {{ (tomorrow.prices if tomorrow is defined and tomorrow.prices is defined else [])
+                   | map(attribute='price') | map('round', 4) | list }}
+              start_today: "{{ today_at().isoformat() }}"
+  '';
+
   # ---- Zigbee2MQTT. Seeded once: Zigbee2MQTT writes device state and the
   # generated network key back into it. What Nix owns (broker, coordinator,
   # frontend) comes in through ZIGBEE2MQTT_CONFIG_* environment overrides.
@@ -225,6 +271,7 @@ in {
       "d ${haDir}/nix 0755 root root - -"
       # The empty mount point the old read-only http.yaml mount left behind.
       "r ${haDir}/nix/http.yaml"
+      "C+ ${haDir}/nix/energy_prices.yaml 0644 root root - ${haEnergyPrices}"
       "d ${haDir}/themes 0755 root root - -"
       "d ${haDir}/backups 0750 root root - -"
       # C and f only act when the file is missing: these are seeds.
