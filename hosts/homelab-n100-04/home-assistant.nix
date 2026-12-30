@@ -423,10 +423,11 @@ in {
   systemd.services.docker-otbr = lib.mkIf (threadRadio != null) {
     postStart = ''
       (
-        ot() { ${config.virtualisation.docker.package}/bin/docker exec otbr ot-ctl "$@" 2>/dev/null; }
+        # ot-ctl ends lines with CRLF.
+        ot() { ${config.virtualisation.docker.package}/bin/docker exec otbr ot-ctl "$@" 2>/dev/null | tr -d '\r'; }
         for _ in $(seq 1 60); do
           if ot br state | grep -qx running; then
-            prefix=$(ot br omrprefix | sed -n 's/^Local: //p' | tr -d '\r')
+            prefix=$(ot br omrprefix | sed -n 's/^Local: //p')
             if [ -n "$prefix" ] && ot br omrconfig custom "$prefix" med | grep -q Done; then
               echo "OMR prefix $prefix published at medium preference"
               exit 0
