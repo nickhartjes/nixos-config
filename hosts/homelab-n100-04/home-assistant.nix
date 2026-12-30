@@ -146,6 +146,15 @@
               start_today: "{{ today_at().isoformat() }}"
   '';
 
+  # card-mod as a frontend module, not only a dashboard resource, so the
+  # Frosted Glass theme also styles the sidebar, Settings and dialogs. Both
+  # card-mod and the theme are installed through the Marketplace (HACS).
+  haFrontend = pkgs.writeText "frontend.yaml" ''
+    frontend:
+      extra_module_url:
+        - /local/community/lovelace-card-mod/card-mod.js
+  '';
+
   # HomeKit bridge: what Apple Home sees. Explicit list, so new devices don't
   # appear in Apple Home by themselves; the NAS, UniFi and PC plugs are
   # deliberately left out (switching those cuts power to a server or the
@@ -314,6 +323,7 @@ in {
       "r ${haDir}/nix/http.yaml"
       "C+ ${haDir}/nix/energy_prices.yaml 0644 root root - ${haEnergyPrices}"
       "C+ ${haDir}/nix/homekit.yaml 0644 root root - ${haHomekit}"
+      "C+ ${haDir}/nix/frontend.yaml 0644 root root - ${haFrontend}"
       "d ${haDir}/themes 0755 root root - -"
       "d ${haDir}/backups 0750 root root - -"
       # C and f only act when the file is missing: these are seeds.
