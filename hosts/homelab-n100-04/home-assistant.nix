@@ -58,12 +58,14 @@
     # Home Assistant's OTBR app (same binaries) with standalone start scripts,
     # since the official app only runs under the Supervisor.
     otbr = "ghcr.io/ownbee/hass-otbr-docker:d8945fd@sha256:70bdba58d5194bebbb66fdb8700e664009f50bd5cd887dec70f9640fafee3797";
+    frigate = "ghcr.io/blakeblackshear/frigate:0.18.4@sha256:8fb6d291e58e6ace8bf597a88090b54a4227f01f52573f3c7aec421e3de9821b";
   };
 
   haDir = "/var/lib/home-assistant";
   z2mDir = "/var/lib/zigbee2mqtt";
   matterDir = "/var/lib/matter-server";
   otbrDir = "/var/lib/otbr";
+  frigateDir = "/var/lib/frigate";
 
   secret = name: ../../secrets/homelab-n100-04/${name}.age;
   has = name: builtins.pathExists (secret name);
@@ -74,6 +76,16 @@
   zigbeeReady = mqttReady && zigbeeCoordinator != null;
   backupReady = has "ha-backup-s3.env";
   healthcheckReady = has "ha-backup-healthcheck-url";
+  frigateReady = mqttReady && has "mqtt-frigate-password" && has "frigate-camera-huis-url";
+
+  # Frigate's web UI and API, unauthenticated (its internal port 5000), on
+  # loopback only: Home Assistant's Frigate integration uses
+  # http://127.0.0.1:5055; from elsewhere, an SSH tunnel. (Port 5000 on the
+  # host is taken.) Frigate runs on Docker's bridge, so it reaches Mosquitto
+  # on a separate listener, frigateMqttPort, which only the frigate user may
+  # use; docker0 is a trusted firewall interface, every other one is closed.
+  frigatePort = 5055;
+  frigateMqttPort = 1884;
 
   # ---- Home Assistant config. configuration.yaml is seeded once and is then
   # Home Assistant's (and yours). nix/ is there for packages Nix may own later.
@@ -153,6 +165,60 @@
     frontend:
       extra_module_url:
         - /local/community/lovelace-card-mod/card-mod.js
+  '';
+
+  # Frigate: object detection (person, car, ...) for the G3 camera (camera
+  # huis), which has no smart detection of its own. Detection only: UniFi
+  # Protect keeps recording. Frigate reads the Medium RTSPS stream through its
+  # go2rtc restream, decodes it with QuickSync (VAAPI fails on the N100) and
+  # runs SSDLite MobileNet on the iGPU with OpenVINO. Events go to Home
+  # Assistant over MQTT (the Frigate integration). {FRIGATE_*} values come
+  # from the environment file docker-frigate's preStart writes.
+  frigateConfig = pkgs.writeText "config.yml" ''
+    mqtt:
+      enabled: true
+      host: host.docker.internal
+      port: ${toString frigateMqttPort}
+      user: frigate
+      password: "{FRIGATE_MQTT_PASSWORD}"
+    auth:
+      enabled: false
+    detectors:
+      ov:
+        type: openvino
+        device: GPU
+    model:
+      width: 300
+      height: 300
+      input_tensor: nhwc
+      input_pixel_format: bgr
+      path: /openvino-model/ssdlite_mobilenet_v2.xml
+      labelmap_path: /openvino-model/coco_91cl_bkgr.txt
+    ffmpeg:
+      hwaccel_args: preset-intel-qsv-h264
+    go2rtc:
+      streams:
+        huis: "{FRIGATE_HUIS_URL}"
+    record:
+      enabled: false
+    snapshots:
+      enabled: true
+      retain:
+        default: 7
+    cameras:
+      huis:
+        ffmpeg:
+          inputs:
+            - path: rtsp://127.0.0.1:8554/huis
+              input_args: preset-rtsp-restream
+              roles: [detect]
+        detect:
+          enabled: true
+          width: 1024
+          height: 576
+          fps: 5
+        objects:
+          track: [person, car, bicycle, cat, dog]
   '';
 
   # HomeKit bridge: what Apple Home sees. Explicit list, so new devices don't
@@ -306,6 +372,18 @@ in {
         mode = "400";
       };
     })
+    (lib.mkIf frigateReady {
+      "homelab-n100-04/mqtt-frigate-password" = {
+        file = secret "mqtt-frigate-password";
+        owner = "mosquitto";
+        mode = "400";
+      };
+      "homelab-n100-04/frigate-camera-huis-url" = {
+        file = secret "frigate-camera-huis-url";
+        owner = "root";
+        mode = "400";
+      };
+    })
     (lib.mkIf healthcheckReady {
       "homelab-n100-04/ha-backup-healthcheck-url" = {
         file = secret "ha-backup-healthcheck-url";
@@ -338,6 +416,13 @@ in {
     ++ lib.optionals zigbeeReady [
       "d ${z2mDir} 0750 root root - -"
       "C ${z2mDir}/configuration.yaml 0640 root root - ${z2mConfigSeed}"
+    ]
+    ++ lib.optionals frigateReady [
+      "d ${frigateDir} 0750 root root - -"
+      "d ${frigateDir}/config 0750 root root - -"
+      "d ${frigateDir}/media 0750 root root - -"
+      # Nix owns Frigate's config: changes made in its UI are lost on switch.
+      "C+ ${frigateDir}/config/config.yml 0640 root root - ${frigateConfig}"
     ];
 
   # ---- Firewall. On the IoT VLAN, only what Home Assistant needs: its web
@@ -427,7 +512,18 @@ in {
           };
         };
       }
-    ];
+    ]
+    ++ lib.optional frigateReady {
+      # For Frigate on Docker's bridge (see frigatePort). All addresses,
+      # since docker0 may not exist yet when Mosquitto starts; the firewall
+      # only lets docker0 reach it.
+      address = "0.0.0.0";
+      port = frigateMqttPort;
+      users.frigate = {
+        passwordFile = secretPath "mqtt-frigate-password";
+        acl = ["readwrite frigate/#"];
+      };
+    };
   };
 
   # ---- Containers
@@ -491,6 +587,27 @@ in {
         ];
       };
     }
+    // lib.optionalAttrs frigateReady {
+      frigate = {
+        image = images.frigate;
+        autoStart = true;
+        environment.TZ = "Europe/Amsterdam";
+        # FRIGATE_MQTT_PASSWORD and FRIGATE_HUIS_URL, written by preStart below.
+        environmentFiles = ["/run/frigate/frigate.env"];
+        volumes = [
+          "${frigateDir}/config:/config"
+          "${frigateDir}/media:/media/frigate"
+        ];
+        ports = ["127.0.0.1:${toString frigatePort}:5000"];
+        extraOptions = [
+          "--device=/dev/dri/renderD128"
+          "--shm-size=256m"
+          "--tmpfs=/tmp/cache:size=500m"
+          "--memory=2g"
+          "--add-host=host.docker.internal:host-gateway"
+        ];
+      };
+    }
     // lib.optionalAttrs zigbeeReady {
       zigbee2mqtt = {
         image = images.zigbee2mqtt;
@@ -549,6 +666,17 @@ in {
       install -d -m 0700 /run/zigbee2mqtt
       ( umask 077; printf 'ZIGBEE2MQTT_CONFIG_MQTT_PASSWORD=%s\n' \
           "$(cat ${secretPath "mqtt-zigbee2mqtt-password"})" > /run/zigbee2mqtt/mqtt.env )
+    '';
+  };
+
+  systemd.services.docker-frigate = lib.mkIf frigateReady {
+    after = ["mosquitto.service"];
+    wants = ["mosquitto.service"];
+    preStart = lib.mkBefore ''
+      install -d -m 0700 /run/frigate
+      ( umask 077; printf 'FRIGATE_MQTT_PASSWORD=%s\nFRIGATE_HUIS_URL=%s\n' \
+          "$(cat ${secretPath "mqtt-frigate-password"})" \
+          "$(cat ${secretPath "frigate-camera-huis-url"})" > /run/frigate/frigate.env )
     '';
   };
 

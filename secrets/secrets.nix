@@ -254,6 +254,11 @@ in {
   # Mosquitto passwords (plain, one line) for the MQTT users homeassistant and zigbee2mqtt.
   "homelab-n100-04/mqtt-homeassistant-password.age".publicKeys = [framework-13 framework-13-2] ++ infraSystems;
   "homelab-n100-04/mqtt-zigbee2mqtt-password.age".publicKeys = [framework-13 framework-13-2] ++ infraSystems;
+  # Frigate: its Mosquitto password (plain, one line), and the RTSPS URL of the
+  # G3 (camera huis) Medium stream from UniFi Protect, as rtspx://10.0.60.1:7441/<alias>
+  # (rtspx: RTSPS without certificate check; the alias is the access token).
+  "homelab-n100-04/mqtt-frigate-password.age".publicKeys = [framework-13 framework-13-2] ++ infraSystems;
+  "homelab-n100-04/frigate-camera-huis-url.age".publicKeys = [framework-13 framework-13-2] ++ infraSystems;
   # The home-backup S3 bucket (not velomo's), as rclone env. Contents:
   # HA_BACKUP_BUCKET=<bucket>, RCLONE_CONFIG_DST_TYPE=s3, RCLONE_CONFIG_DST_PROVIDER=<…>,
   # RCLONE_CONFIG_DST_ENDPOINT=<…>, RCLONE_CONFIG_DST_REGION=<…>,
