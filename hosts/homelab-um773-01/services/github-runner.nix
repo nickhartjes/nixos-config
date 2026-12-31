@@ -11,65 +11,12 @@
   # serviceOverrides below) — the opt-in GitHub documents ahead of the June
   # 2026 Node-20 removal.
 
-  # Self-hosted GitHub Actions runner for the Dealdodo/scraper repo.
-  #
-  # Why: Cloudflare's 100 MB per-request body limit rejects Spring Boot
-  # dependency layers when buildx pushes to registry.velomo.nl. Running
-  # the publish job on homelab-um773-01 itself lets it push to 127.0.0.1:5000
-  # (zot's loopback bind), bypassing Cloudflare entirely.
-  #
-  # The registration token in tokenFile is consumed once on first
-  # registration; after that the runner persists its own credentials
-  # under /var/lib/github-runners/scraper/ and the token can expire.
-  # To re-register from scratch (e.g. after the data dir is wiped),
-  # generate a fresh token via:
-  #   gh api -X POST /repos/Dealdodo/scraper/actions/runners/registration-token --jq .token
-  # then re-encrypt secrets/velomo-alpha/github-runner-token.age.
-  services.github-runners.scraper = {
-    enable = true;
-    url = "https://github.com/Dealdodo/scraper";
-    tokenFile = config.age.secrets."velomo-alpha/github-runner-token".path;
-
-    # Workflows target this runner with `runs-on: [self-hosted, velomo-alpha]`
-    # (or just `self-hosted`). The labels are advisory — defaults already
-    # include "self-hosted", "Linux", and the arch.
-    extraLabels = ["velomo-alpha" "scraper"];
-
-    # Tell GitHub to replace an existing runner with the same name if one
-    # is already registered. Lets us re-register cleanly without manual
-    # cleanup in the GH UI.
-    replace = true;
-
-    # Tools the workflows need on PATH. docker/buildx/git are non-optional;
-    # the rest are convenience.
-    extraPackages = with pkgs; [
-      docker
-      docker-buildx
-      git
-      gh
-      gnumake
-      jq
-      coreutils
-      gnused
-      gnugrep
-    ];
-
-    # The systemd unit uses a dynamic user, which means there's no
-    # /etc/passwd entry to add to the docker group. Grant docker socket
-    # access via SupplementaryGroups on the unit instead.
-    serviceOverrides = {
-      SupplementaryGroups = ["docker"];
-      # Run JS actions on Node 24; the runner's node20 externals are missing.
-      Environment = ["FORCE_JAVASCRIPT_ACTIONS_TO_NODE24=true"];
-    };
-  };
-
   # Self-hosted GitHub Actions runner for the Dealdodo/frontend repo.
   #
-  # Why a second runner (not org-scoped): homelab-um773-01's existing runner is
-  # repo-scoped to Dealdodo/scraper. Per-repo runners require one registration
-  # token per repo, so the simplest path to handle the frontend repo is a
-  # second runner service with its own agenix secret.
+  # Why: Cloudflare's 100 MB per-request body limit can reject image layers
+  # pushed to registry.velomo.nl. Running the publish job on homelab-um773-01
+  # itself lets it push to 127.0.0.1:5000 (zot's loopback bind), bypassing
+  # Cloudflare entirely. Runners are per repo, each with its own agenix secret.
   #
   # The registration token in tokenFile is consumed once on first
   # registration; after that the runner persists its own credentials
