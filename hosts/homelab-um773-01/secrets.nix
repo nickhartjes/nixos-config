@@ -50,18 +50,6 @@
       owner = "root";
       mode = "400";
     };
-    # One-time registration token for the self-hosted GitHub Actions runner.
-    # Generate fresh via:
-    #   gh api -X POST /repos/Dealdodo/scraper/actions/runners/registration-token --jq .token
-    # Token expires ~1h after generation but is consumed once on first
-    # service start; after that the runner uses persisted credentials.
-    "velomo-alpha/github-runner-token" = {
-      file = ../../secrets/velomo-alpha/github-runner-token.age;
-      owner = "root";
-      # The runner module copies tokenFile in a root ExecStartPre ("+"), so
-      # the dynamic user never reads it directly.
-      mode = "400";
-    };
     # Env-file for the scraper app stack: DB_PASSWORD, MEILI_MASTER_KEY,
     # ANTHROPIC_API_KEY, plus placeholder Phase-2 vars (RUSTFS_*, BACKUP_*,
     # CLOUDFLARED_IMAGES_TUNNEL_TOKEN). Loaded by doco-cd via the
@@ -109,7 +97,8 @@
     };
     # GitHub Actions runner registration token for the Dealdodo/frontend repo.
     # Consumed once on first registration by services.github-runners.frontend.
-    # Copied in by the runner module's root ExecStartPre, like the scraper token.
+    # The runner module copies tokenFile in a root ExecStartPre ("+"), so the
+    # dynamic user never reads it directly.
     "velomo-alpha/frontend-runner-token" = {
       file = ../../secrets/velomo-alpha/frontend-runner-token.age;
       owner = "root";

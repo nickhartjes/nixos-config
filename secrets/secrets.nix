@@ -84,7 +84,7 @@ in {
   "wsl-t3/velomo-scraper-rebuild-runner-token.age".publicKeys = [framework-13 framework-13-2 wsl-t3];
 
   "velomo-alpha/tailscale-authkey.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
-  # Also homelab-n100-04: its doco-cd polls Dealdodo/scraper for the support stacks (hosts/homelab-n100-04/support.nix).
+  # Also homelab-n100-04: its doco-cd polls Dealdodo/infra for the support stacks (hosts/homelab-n100-04/support.nix).
   "velomo-alpha/doco-git-token.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems ++ infraSystems;
   # zot's Logto app (OpenID, the UI's "Sign in with Logto"): {"clientid", "clientsecret"}.
   "homelab-n100-04/zot-oidc-credentials.json.age".publicKeys = [framework-13 framework-13-2] ++ infraSystems;
@@ -95,7 +95,6 @@ in {
   # Authelia JWT/session/storage-encryption secrets for the auth stack.
   # Authelia file-backed user store (login + argon2id hash). Gitignored in the
   # scraper repo; shipped to the host via agenix so the auth stack can mount it.
-  "velomo-alpha/github-runner-token.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
   "velomo-alpha/scraper-app.env.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
   "velomo-alpha/doco-docker-config.json.age".publicKeys = [framework-13 framework-13-2] ++ velomoSystems;
   # Observability (LGTM) stack: dedicated RustFS root + scoped creds and the
