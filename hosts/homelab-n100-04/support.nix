@@ -1,5 +1,5 @@
 # Support role (plan rev 5, phase 5): the fleet's shared services move here
-# from homelab-um773-01, one stack at a time. doco-cd polls Dealdodo/scraper,
+# from homelab-um773-01, one stack at a time. doco-cd polls Dealdodo/infra,
 # like homelab-um773-01's, but deploys only the stacks in
 # .doco-cd.support.yaml (`target: support` below), never the velomo app.
 #
@@ -62,7 +62,7 @@ in {
         - domains: [github.com]
       '';
       POLL_CONFIG = ''
-        - url: https://github.com/Dealdodo/scraper.git
+        - url: https://github.com/Dealdodo/infra.git
           reference: main
           interval: 180
           target: support

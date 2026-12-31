@@ -19,13 +19,13 @@ in {
     }
     // {
       # The Dealdodo-scoped PAT homelab-um773-01's doco-cd uses, shared so this
-      # host's doco-cd can poll Dealdodo/scraper for the support stacks.
+      # host's doco-cd can poll Dealdodo/infra for the support stacks.
       "homelab-n100-04/doco-git-token" = {
         file = ../../secrets/velomo-alpha/doco-git-token.age;
         owner = "root";
         mode = "400";
       };
-      # The observability stack (Dealdodo/scraper infra/support), moved here
+      # The observability stack (Dealdodo/infra infra/support), moved here
       # from homelab-um773-01, with that host's secrets: the env file doco-cd
       # loads (RustFS credentials, Grafana admin and OIDC, catalog_monitor),
       # and the two URLs Alertmanager reads from files. The alertmanager image
@@ -45,7 +45,7 @@ in {
         owner = "nobody";
         mode = "400";
       };
-      # zot's htpasswd (Dealdodo/scraper infra/support/zot.compose.yaml),
+      # zot's htpasswd (Dealdodo/infra infra/support/zot.compose.yaml),
       # homelab-um773-01's file: the registry moved here with its users.
       # Users: ci-pusher (push and pull) and nick (read-only, the web UI's
       # password login). The zot image runs as root.
@@ -55,7 +55,7 @@ in {
         mode = "400";
       };
       # zot's Logto app ({"clientid", "clientsecret"}) for the UI's
-      # "Sign in with Logto" (Dealdodo/scraper infra/zot/zot-config.json).
+      # "Sign in with Logto" (Dealdodo/infra infra/zot/zot-config.json).
       "homelab-n100-04/zot-oidc-credentials.json" = {
         file = ../../secrets/homelab-n100-04/zot-oidc-credentials.json.age;
         owner = "root";

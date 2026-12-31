@@ -34,7 +34,7 @@ in {
 
   virtualisation.oci-containers.containers.doco-cd = {
     # Upgrading across v0.120 moves each repo to per-commit artifact dirs (/data/<host>/<repo>/artifacts/<sha>):
-    # a compose file must not bind-mount writable data by relative path (see the scraper repo's beszel stack).
+    # a compose file must not bind-mount writable data by relative path (see the infra repo's beszel stack).
     image = "ghcr.io/kimdre/doco-cd:0.141.0";
     autoStart = true;
     extraOptions = ["--init"];
@@ -59,7 +59,7 @@ in {
       # reads `$DOCKER_CONFIG/config.json`.
       DOCKER_CONFIG = "/run/doco/docker";
       POLL_CONFIG = ''
-        - url: https://github.com/Dealdodo/scraper.git
+        - url: https://github.com/Dealdodo/infra.git
           reference: main
           interval: 180
         - url: https://github.com/Dealdodo/frontend.git

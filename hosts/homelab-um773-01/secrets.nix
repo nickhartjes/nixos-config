@@ -4,7 +4,7 @@
   # read by doco-cd. So 0400 root is enough for almost everything.
   #
   # The secret names (and so /run/agenix/velomo-alpha/...) keep the host's old
-  # name: compose files in Dealdodo/scraper, velomo-rebuild,
+  # name: compose files in Dealdodo/infra, velomo-rebuild,
   # velomo-scraper-rebuild and nickhartjes/vexelwall mount these paths, and
   # the runner label `velomo-alpha` stays for the same reason.
   users.groups.velomo-secrets.gid = 990;
