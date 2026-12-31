@@ -160,7 +160,7 @@
     # needs them, so the compose bridges get nothing.
     #
     # 5433: the catalog database for Grafana on homelab-n100-04, through the
-    # obs-db-proxy container (Dealdodo/scraper infra/compose/
+    # obs-db-proxy container (Dealdodo/infra infra/compose/
     # observability.compose.yaml), published on the tailnet IP. Docker's DNAT
     # and tailscaled's ts-forward ACCEPT both skip nixos-fw and DOCKER-USER,
     # so mangle PREROUTING (which runs first and which the NixOS firewall
