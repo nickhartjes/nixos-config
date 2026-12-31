@@ -19,6 +19,7 @@
       opencode.enable = true;
       codex.enable = true;
       pi.enable = true;
+      pi-roam.enable = true;
       antigravity.enable = true;
       lmstudio.enable = true;
       orca.enable = true;

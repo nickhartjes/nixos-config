@@ -17,6 +17,7 @@
   home-manager.users.nh.components.application = {
     ai.t3code.enable = lib.mkForce false; # t3code-flake ships x86_64-linux only
     ai.orca.enable = lib.mkForce false;
+    ai.pi-roam.enable = lib.mkForce false; # packaged for x86_64-linux only
     music.spotify.enable = lib.mkForce false;
     communication.slack.enable = lib.mkForce false;
     communication.discord.enable = lib.mkForce false;

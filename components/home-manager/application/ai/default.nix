@@ -6,6 +6,7 @@
     ./opencode.nix
     ./codex.nix
     ./pi.nix
+    ./pi-roam.nix
     ./antigravity.nix
     ./lmstudio.nix
     ./orca.nix
