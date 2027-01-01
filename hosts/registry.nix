@@ -87,7 +87,7 @@ in {
     site = "homelab";
     platform = "n100";
     ramGB = 16;
-    roles = ["rakazo" "bladmuziek" "static-site"];
+    roles = ["rakazo" "bladmuziek" "static-site" "numbered"];
     modules = [
       ./homelab-n100-02
       disko.nixosModules.disko

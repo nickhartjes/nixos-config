@@ -194,6 +194,19 @@ in {
   #   SUPERGATEWAY_API_KEY=...             (openssl rand -hex 32; Rakazo sends it as the Bearer token)
   "homelab-n100-02/rakazo-google-health-mcp.env.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
 
+  # numbered (Strava activity numbering, hosts/homelab-n100-02/numbered.nix, nickhartjes/numbered).
+  # The container's env file. Contents (see .env.example in that repo):
+  #   STRAVA_CLIENT_ID=5521            (the shared Strava API app "Numbered"; never regenerate its secret)
+  #   STRAVA_CLIENT_SECRET=...
+  #   STRAVA_VERIFY_TOKEN=...          (openssl rand -hex 16)
+  #   PUBLIC_URL=https://numbered.hartj.es
+  #   ALLOWED_ATHLETES=...             (your Strava athlete id)
+  #   START_NUMBER=0
+  "homelab-n100-02/numbered.env.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
+  # Password of zot's ci-pusher (same value as velomo-alpha/doco-docker-config.json), for
+  # pulling registry.velomo.nl/numbered/numbered. Plain password, no newline.
+  "homelab-n100-02/zot-pull-password.age".publicKeys = [framework-13 framework-13-2] ++ nanoclawSystems;
+
   # Registration token for the cycling-hub staging deploy runner (hosts/homelab-n100-02/github-runner.nix).
   # Consumed on first registration; regenerate with
   # gh api -X POST /repos/nickhartjes/cycling-hub/actions/runners/registration-token --jq .token
