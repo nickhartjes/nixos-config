@@ -50,7 +50,7 @@
   # Pinned by digest. Updates are a reviewed bump, after a manual Home
   # Assistant backup (Settings → System → Backups → Back up now).
   images = {
-    home-assistant = "ghcr.io/home-assistant/home-assistant:2026.12.3@sha256:fa89e5dd48140095bf5294949a4c8fdf5fd1bcf25bd2ef5b94638a68a140bbae";
+    home-assistant = "ghcr.io/home-assistant/home-assistant:2026.12.4@sha256:c3df3045f5b54ba0d889fe0f584284fb0c0feb249e2cfd93c1908e831d6cbfea";
     zigbee2mqtt = "ghcr.io/koenkk/zigbee2mqtt:2.14.4@sha256:c8148d9f81561af71078b4d74515911748366c32ca6e8a722923b6d2e53ec76a";
     # The Open Home Foundation's matter.js server, the drop-in successor of
     # python-matter-server (whose images stopped in 2025).
