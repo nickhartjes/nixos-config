@@ -7,6 +7,16 @@
   # The runners' work directories are under /run; the default is a quarter of the RAM.
   boot.runSize = "50%";
 
+  # Room for the moments when two large jobs peak together (28 GB was full twice in two
+  # days): what is not in use goes to the guest's disk first, before the kernel kills a job.
+  swapDevices = [
+    {
+      device = "/var/swapfile";
+      size = 16 * 1024;
+    }
+  ];
+  boot.kernel.sysctl."vm.swappiness" = 10;
+
   nix = {
     settings.experimental-features = ["nix-command" "flakes"];
     # Not with a store overlay (microvm.nix).

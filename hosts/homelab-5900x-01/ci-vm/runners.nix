@@ -175,6 +175,21 @@ in {
       };
     }
 
+    {
+      # When the VM runs out of memory the kernel kills the largest process, usually in
+      # somebody's job. systemd's default (OOMPolicy=stop) then ends the whole runner, and
+      # with Restart=no it stays away until someone starts it: velomo-rebuild on 2026-12-31,
+      # cycling-hub-docker on 2027-01-01. Now only that job fails; a runner that is killed
+      # itself comes back after half a minute.
+      systemd.services = lib.genAttrs (map (name: "github-runner-${name}") config.ci.runners) (_: {
+        serviceConfig = {
+          OOMPolicy = "continue";
+          Restart = lib.mkForce "on-failure";
+          RestartSec = "30s";
+        };
+      });
+    }
+
     (lib.mkIf hubReady {
       users.users.fietshub-ci = {
         isSystemUser = true;
