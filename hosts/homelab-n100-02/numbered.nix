@@ -11,7 +11,7 @@
   #
   # Upgrade: push a vX.Y.Z tag in the numbered repo (CI pushes the image to zot), bump
   # `version` here and deploy. Rollback: set the previous version and deploy.
-  version = "0.2.0";
+  version = "0.3.0";
   port = 8410;
   # The image runs as distroless "nonroot".
   uid = 65532;
