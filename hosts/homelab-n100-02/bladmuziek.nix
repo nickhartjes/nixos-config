@@ -58,5 +58,9 @@
     # Same disk as Garage (this host has one NVMe): protects against mistakes, not
     # against losing the disk. Copy it off the machine (see deploy/README.md).
     backup.dir = "/var/backup/bladmuziek";
+    # Members get only the copy with the vereniging's name (KNMO/FEMU licence).
+    # Switched on 2026-12-31 after stamp-backfill reported no pages without room.
+    # Back: false.
+    femuStamp.memberCopies = true;
   };
 }
