@@ -25,9 +25,12 @@ buildNpmPackage (finalAttrs: {
   };
 
   nodejs = nodejs_26;
-  npmDepsHash = "sha256-44AI1tflyiiAoIGyGmOImr2QBvoqsb6vQK56aWCQI90=";
+  npmDepsHash = "sha256-ZbROuEDQV1shZdURVmyLRRw+fm6ulc4oTTowBKxJ3X0=";
 
+  # ws 8.23.2 (pinned by the release) has two DoS advisories (GHSA-25qv-j4h4-x525,
+  # GHSA-8862-65x6-997w); 8.23.4 fixes both. Drop this once a release pins >= 8.23.4.
   postPatch = ''
+    substituteInPlace package.json --replace-fail '"ws": "8.23.2"' '"ws": "8.23.4"'
     cp ${./package-lock.json} package-lock.json
   '';
 
